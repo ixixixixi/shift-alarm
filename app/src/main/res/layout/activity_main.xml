@@ -40,4 +40,11 @@
         android:layout_marginTop="8dp"
         android:text="지금 동기화" />
 
+    <Button
+        android:id="@+id/testButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="테스트 알람 (2분 뒤)" />
+
 </LinearLayout>
