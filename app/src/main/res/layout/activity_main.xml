@@ -20,6 +20,20 @@
         android:text="권한 허용" />
 
     <Button
+        android:id="@+id/timeDayButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="주간 알람 시간 바꾸기" />
+
+    <Button
+        android:id="@+id/timeNightButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="야간 알람 시간 바꾸기" />
+
+    <Button
         android:id="@+id/syncButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
