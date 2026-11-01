@@ -1,0 +1,40 @@
+package com.example.shiftalarm
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import java.time.LocalDate
+
+/** 알람 시각이 되면 호출된다. 달력을 다시 확인하고, 맞을 때만 울린다. */
+class AlarmReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != AlarmScheduler.ACTION_FIRE) return
+
+        val date = runCatching {
+            LocalDate.parse(intent.getStringExtra(AlarmScheduler.EXTRA_DATE))
+        }.getOrNull() ?: return
+
+        val type = runCatching {
+            ShiftType.valueOf(intent.getStringExtra(AlarmScheduler.EXTRA_TYPE) ?: "")
+        }.getOrNull() ?: return
+
+        val scheduledAt = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
+
+        // 울린 알람은 등록 목록에서 뺀다
+        AlarmStore.remove(context, date)
+
+        // 예정 시각보다 5분 넘게 늦게 도착했으면 울리지 않는다 (폰이 꺼져 있었던 경우 등)
+        if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
+
+        // 울리기 직전에 달력을 다시 확인: 그사이 OFF로 바뀌었거나 일정이 사라졌으면 울리지 않는다
+        val current = ShiftCalendar.readTypes(context, date, date)[date]
+        if (current != type) return
+
+        RingService.start(context, type)
+    }
+
+    companion object {
+        private const val LATE_LIMIT_MS = 5 * 60_000L
+    }
+}

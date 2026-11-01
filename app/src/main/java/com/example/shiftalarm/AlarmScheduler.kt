@@ -1,0 +1,75 @@
+package com.example.shiftalarm
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** 알람 등록/취소를 담당한다. */
+object AlarmScheduler {
+    const val ACTION_FIRE = "com.example.shiftalarm.ACTION_FIRE"
+    const val EXTRA_DATE = "date"
+    const val EXTRA_TYPE = "type"
+    const val EXTRA_SCHEDULED_AT = "scheduledAt"
+
+    private fun alarmManager(context: Context) =
+        context.getSystemService(AlarmManager::class.java)
+
+    /** 날짜+종류로 고유 requestCode를 만든다. 같은 알람을 찾아 취소하거나 덮어쓸 때 쓴다. */
+    private fun requestCode(date: LocalDate, type: ShiftType): Int =
+        (date.year * 10000 + date.monthValue * 100 + date.dayOfMonth) * 10 + type.ordinal
+
+    private fun firePendingIntent(
+        context: Context,
+        date: LocalDate,
+        type: ShiftType,
+        scheduledAt: Long,
+        flags: Int,
+    ): PendingIntent? {
+        val intent = Intent(context, AlarmReceiver::class.java)
+            .setAction(ACTION_FIRE)
+            .putExtra(EXTRA_DATE, date.toString())
+            .putExtra(EXTRA_TYPE, type.name)
+            .putExtra(EXTRA_SCHEDULED_AT, scheduledAt)
+        return PendingIntent.getBroadcast(context, requestCode(date, type), intent, flags)
+    }
+
+    /** 알람 등록. 이미 지난 시각이면 등록하지 않고 false를 돌려준다. */
+    fun schedule(context: Context, date: LocalDate, type: ShiftType): Boolean {
+        val time = type.alarmTime ?: return false
+        val trigger = date.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        if (trigger <= System.currentTimeMillis()) return false
+
+        val fire = firePendingIntent(
+            context, date, type, trigger,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return false
+
+        val showIntent = PendingIntent.getActivity(
+            context,
+            requestCode(date, type),
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        // setAlarmClock: 시계 앱 알람과 같은 등급으로 취급되어 Doze 중에도 정시에 울리고,
+        // 정확한 알람 권한(SCHEDULE_EXACT_ALARM)을 따로 요청하지 않아도 된다.
+        alarmManager(context).setAlarmClock(AlarmManager.AlarmClockInfo(trigger, showIntent), fire)
+        AlarmStore.put(context, date, type)
+        return true
+    }
+
+    /** 등록된 알람 취소 (OFF로 바뀌었거나 일정이 사라진 날). */
+    fun cancel(context: Context, date: LocalDate, type: ShiftType) {
+        firePendingIntent(
+            context, date, type, 0L,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )?.let { pi ->
+            alarmManager(context).cancel(pi)
+            pi.cancel()
+        }
+        AlarmStore.remove(context, date)
+    }
+}
