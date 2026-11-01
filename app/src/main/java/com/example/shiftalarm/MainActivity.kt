@@ -1,7 +1,10 @@
 package com.example.shiftalarm
 
 import android.Manifest
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.TimePickerDialog
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
@@ -29,6 +32,7 @@ class MainActivity : ComponentActivity() {
         findViewById<Button>(R.id.syncButton).setOnClickListener { syncAndRefresh() }
         findViewById<Button>(R.id.timeDayButton).setOnClickListener { pickTime(ShiftType.DAY) }
         findViewById<Button>(R.id.timeNightButton).setOnClickListener { pickTime(ShiftType.NIGHT) }
+        findViewById<Button>(R.id.testButton).setOnClickListener { scheduleTestAlarm() }
 
         ShiftSyncWorker.enqueuePeriodic(this)
     }
@@ -46,7 +50,7 @@ class MainActivity : ComponentActivity() {
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
-    /** 시간 선택창을 띄우고, 고르면 기존 알람을 전부 새 시간으로 다시 맞춘다. */
+    /** 시간 선택창을 띄운다. 고른 시간은 앞으로 새로 등록되는 날짜부터 적용된다. */
     private fun pickTime(type: ShiftType) {
         val current = AlarmSettings.timeOf(this, type) ?: return
         TimePickerDialog(
@@ -61,17 +65,34 @@ class MainActivity : ComponentActivity() {
         ).show()
     }
 
-    /** 백그라운드에서 동기화한 뒤 결과를 그린다. resetAll이면 기존 알람을 모두 취소하고 다시 맞춘다. */
-    private fun syncAndRefresh(resetAll: Boolean = false) {
+    /** 2분 뒤에 바로 울리는 테스트 알람. 달력과 상관없이 울리고, 기존 알람 목록에는 들어가지 않는다. */
+    private fun scheduleTestAlarm() {
+        val trigger = System.currentTimeMillis() + 2 * 60_000L
+        val ringIntent = Intent(this, RingService::class.java)
+            .putExtra(RingService.EXTRA_TYPE, ShiftType.DAY.name)
+        val fire = PendingIntent.getForegroundService(
+            this,
+            TEST_REQUEST_CODE,
+            ringIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val show = PendingIntent.getActivity(
+            this,
+            TEST_REQUEST_CODE + 1,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        getSystemService(AlarmManager::class.java)
+            .setAlarmClock(AlarmManager.AlarmClockInfo(trigger, show), fire)
+        statusText.text = "2분 뒤에 테스트 알람이 울립니다.\n(알람은 1분 뒤 자동으로 꺼집니다)"
+    }
+
+    /** 백그라운드에서 동기화한 뒤 결과를 그린다. 오류가 나면 내용을 화면에 보여 준다. */
+    private fun syncAndRefresh() {
         statusText.text = "동기화 중..."
         val app = applicationContext
         Thread {
             try {
-                if (resetAll) {
-                    AlarmStore.all(app).forEach { (date, type) ->
-                        AlarmScheduler.cancel(app, date, type)
-                    }
-                }
                 ShiftSync.sync(app)
                 val today = LocalDate.now()
                 val found = ShiftCalendar.readTypes(app, today, today.plusDays(30))
@@ -116,5 +137,9 @@ class MainActivity : ComponentActivity() {
             appendLine()
             append("갤럭시 설정 → 앱 → 교대 알람 → 배터리 → '제한 없음'으로 바꿔 주세요.")
         }
+    }
+
+    companion object {
+        private const val TEST_REQUEST_CODE = 4242
     }
 }
