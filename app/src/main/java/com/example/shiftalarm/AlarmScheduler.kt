@@ -38,7 +38,7 @@ object AlarmScheduler {
 
     /** 알람 등록. 이미 지난 시각이면 등록하지 않고 false를 돌려준다. */
     fun schedule(context: Context, date: LocalDate, type: ShiftType): Boolean {
-        val time = type.alarmTime ?: return false
+        val time = AlarmSettings.timeOf(context, type) ?: return false
         val trigger = date.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         if (trigger <= System.currentTimeMillis()) return false
 
