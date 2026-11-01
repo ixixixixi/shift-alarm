@@ -7,6 +7,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
 
@@ -14,8 +15,7 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            ShiftSyncWorker.runNow(this)
-            refresh()
+            syncAndRefresh()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,18 +24,14 @@ class MainActivity : ComponentActivity() {
         statusText = findViewById(R.id.statusText)
 
         findViewById<Button>(R.id.permButton).setOnClickListener { requestPermissions() }
-        findViewById<Button>(R.id.syncButton).setOnClickListener {
-            ShiftSyncWorker.runNow(this)
-            refresh()
-        }
+        findViewById<Button>(R.id.syncButton).setOnClickListener { syncAndRefresh() }
 
         ShiftSyncWorker.enqueuePeriodic(this)
     }
 
     override fun onResume() {
         super.onResume()
-        ShiftSyncWorker.runNow(this)
-        refresh()
+        syncAndRefresh()
     }
 
     private fun requestPermissions() {
@@ -46,15 +42,36 @@ class MainActivity : ComponentActivity() {
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
-    private fun refresh() {
-        val calendarOk = ShiftCalendar.hasPermission(this)
-        val count = AlarmStore.all(this).size
+    /** 백그라운드에서 동기화한 뒤, 끝난 결과를 화면에 그린다. */
+    private fun syncAndRefresh() {
+        statusText.text = "동기화 중..."
+        val app = applicationContext
+        Thread {
+            ShiftSync.sync(app)
+            val today = LocalDate.now()
+            val found = ShiftCalendar.readTypes(app, today, today.plusDays(30))
+            val alarms = AlarmStore.all(app).size
+            val hasPermission = ShiftCalendar.hasPermission(app)
+            runOnUiThread {
+                showStatus(hasPermission, found.values.toList(), alarms)
+            }
+        }.start()
+    }
+
+    private fun showStatus(hasPermission: Boolean, types: List<ShiftType>, alarms: Int) {
+        fun countOf(type: ShiftType) = types.count { it == type }
         statusText.text = buildString {
             appendLine(
-                if (calendarOk) "캘린더 권한: 허용됨"
+                if (hasPermission) "캘린더 권한: 허용됨"
                 else "캘린더 권한: 필요 (권한 허용 버튼을 누르세요)"
             )
-            appendLine("예약된 알람: ${count}개")
+            appendLine(
+                "앞으로 30일 안에서 읽은 일정: " +
+                    "DAY ${countOf(ShiftType.DAY)}일 / " +
+                    "NIGHT ${countOf(ShiftType.NIGHT)}일 / " +
+                    "OFF ${countOf(ShiftType.OFF)}일"
+            )
+            appendLine("예약된 알람: ${alarms}개")
             appendLine()
             appendLine("DAY → 05:30 / NIGHT → 17:30 / OFF → 알람 없음")
             appendLine("알람은 1분 뒤 자동으로 꺼집니다.")
