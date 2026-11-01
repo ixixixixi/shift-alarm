@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
             this,
             { _, hour, minute ->
                 AlarmSettings.save(this, type, LocalTime.of(hour, minute))
-                syncAndRefresh(resetAll = true)
+                syncAndRefresh()
             },
             current.hour,
             current.minute,
