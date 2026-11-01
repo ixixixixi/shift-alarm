@@ -42,18 +42,25 @@ class MainActivity : ComponentActivity() {
         permissionLauncher.launch(permissions.toTypedArray())
     }
 
-    /** 백그라운드에서 동기화한 뒤, 끝난 결과를 화면에 그린다. */
+    /** 백그라운드에서 동기화한 뒤 결과를 그린다. 오류가 나면 내용을 화면에 보여 준다. */
     private fun syncAndRefresh() {
         statusText.text = "동기화 중..."
         val app = applicationContext
         Thread {
-            ShiftSync.sync(app)
-            val today = LocalDate.now()
-            val found = ShiftCalendar.readTypes(app, today, today.plusDays(30))
-            val alarms = AlarmStore.all(app).size
-            val hasPermission = ShiftCalendar.hasPermission(app)
-            runOnUiThread {
-                showStatus(hasPermission, found.values.toList(), alarms)
+            try {
+                ShiftSync.sync(app)
+                val today = LocalDate.now()
+                val found = ShiftCalendar.readTypes(app, today, today.plusDays(30))
+                val alarms = AlarmStore.all(app).size
+                val hasPermission = ShiftCalendar.hasPermission(app)
+                runOnUiThread {
+                    showStatus(hasPermission, found.values.toList(), alarms)
+                }
+            } catch (e: Throwable) {
+                val detail = e.stackTraceToString().take(1500)
+                runOnUiThread {
+                    statusText.text = "오류가 났습니다:\n$detail"
+                }
             }
         }.start()
     }
