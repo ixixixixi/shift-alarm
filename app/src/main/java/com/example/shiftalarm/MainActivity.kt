@@ -174,7 +174,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadSnapshot(app: Context): Snapshot {
         val today = LocalDate.now()
         val now = System.currentTimeMillis()
-        val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(30))
+        val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(7))
         val stored = AlarmStore.all(app)
 
         val rows = wanted.toSortedMap().map { (date, shift) ->

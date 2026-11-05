@@ -4,11 +4,11 @@ import android.content.Context
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/** 최근 동기화 기록. 바뀐 것(등록·제거)만 남기고, 최신 30줄까지 보관한다. */
+/** 최근 동기화 기록. 바뀐 것(등록·제거)만 남기고, 최신 100줄까지 보관한다. */
 object SyncLog {
     private const val PREFS = "sync_log"
     private const val KEY = "lines"
-    private const val MAX_LINES = 30
+    private const val MAX_LINES = 100
     private val STAMP = DateTimeFormatter.ofPattern("MM/dd HH:mm")
 
     private fun prefs(context: Context) =

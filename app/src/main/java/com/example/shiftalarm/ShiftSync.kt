@@ -5,8 +5,11 @@ import java.time.LocalDate
 
 /** 달력과 등록된 알람을 맞춘다. 앱 실행, 수동 동기화, 부팅, 하루 한 번 주기 작업에서 호출. */
 object ShiftSync {
-    private const val DAYS_AHEAD = 30L
+    private const val DAYS_AHEAD = 7L
 
+    // 화면 열기, 버튼, 백그라운드 작업이 동시에 불러도 한 번에 하나만 돌게 한다.
+    // 잠금이 없으면 서로 "아직 등록 안 됨"으로 보고 같은 알람을 중복 등록한다.
+    @Synchronized
     fun sync(context: Context) {
         // 권한이 없으면 달력을 읽을 수 없으므로 기존 알람을 건드리지 않는다.
         if (!ShiftCalendar.hasPermission(context)) return
@@ -18,6 +21,8 @@ object ShiftSync {
 
         // 1) 원하지 않는 알람 취소: 일정이 사라졌거나, OFF로 바뀌었거나, 종류가 바뀐 날
         for ((date, alarm) in stored) {
+            // 조회 범위 밖(8일 이후)의 알람은 달력을 읽지 않았으므로 건드리지 않는다
+            if (date.isAfter(today.plusDays(DAYS_AHEAD))) continue
             val shift = wanted[date]
             if (shift?.type == alarm.type) continue
             AlarmScheduler.cancel(context, date, alarm.type)
