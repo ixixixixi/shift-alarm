@@ -5,9 +5,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
-/** 알람 등록/취소를 담당한다. */
+/** 알람 등록/취소/등록 여부 확인을 담당한다. */
 object AlarmScheduler {
     const val ACTION_FIRE = "com.example.shiftalarm.ACTION_FIRE"
     const val EXTRA_DATE = "date"
@@ -36,30 +37,39 @@ object AlarmScheduler {
         return PendingIntent.getBroadcast(context, requestCode(date, type), intent, flags)
     }
 
+    fun triggerMillis(date: LocalDate, time: LocalTime): Long =
+        date.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
     /** 알람 등록. 이미 지난 시각이면 등록하지 않고 false를 돌려준다. */
-    fun schedule(context: Context, date: LocalDate, type: ShiftType): Boolean {
-        val time = AlarmSettings.timeOf(context, type) ?: return false
-        val trigger = date.atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    fun schedule(context: Context, date: LocalDate, shift: DayShift): Boolean {
+        val time = AlarmSettings.timeOf(context, shift.type) ?: return false
+        val trigger = triggerMillis(date, time)
         if (trigger <= System.currentTimeMillis()) return false
 
         val fire = firePendingIntent(
-            context, date, type, trigger,
+            context, date, shift.type, trigger,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         ) ?: return false
 
         val showIntent = PendingIntent.getActivity(
             context,
-            requestCode(date, type),
+            requestCode(date, shift.type),
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE,
         )
 
-        // setAlarmClock: 시계 앱 알람과 같은 등급으로 취급되어 Doze 중에도 정시에 울리고,
-        // 정확한 알람 권한(SCHEDULE_EXACT_ALARM)을 따로 요청하지 않아도 된다.
+        // setAlarmClock: 시계 앱 알람과 같은 등급으로 취급되어 Doze 중에도 정시에 울린다.
         alarmManager(context).setAlarmClock(AlarmManager.AlarmClockInfo(trigger, showIntent), fire)
-        AlarmStore.put(context, date, type)
+        AlarmStore.put(context, StoredAlarm(date, shift.type, shift.title, time))
         return true
     }
+
+    /** 이 날짜·종류의 알람이 AlarmManager에 실제로 걸려 있는지 확인한다. */
+    fun isRegistered(context: Context, date: LocalDate, type: ShiftType): Boolean =
+        firePendingIntent(
+            context, date, type, 0L,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) != null
 
     /** 등록된 알람 취소 (OFF로 바뀌었거나 일정이 사라진 날). */
     fun cancel(context: Context, date: LocalDate, type: ShiftType) {

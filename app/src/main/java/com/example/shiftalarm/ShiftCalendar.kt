@@ -24,21 +24,22 @@ object ShiftCalendar {
             PackageManager.PERMISSION_GRANTED
 
     /**
-     * from ~ to 기간의 날짜별 근무 타입.
+     * from ~ to 기간의 날짜별 근무 (종류 + 제목 원문).
      * 같은 날 일정이 여러 개면 OFF > DAY > NIGHT 순으로 하나를 고른다.
      */
-    fun readTypes(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, ShiftType> {
+    fun readShifts(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, DayShift> {
         if (!hasPermission(context)) return emptyMap()
 
         val zone = ZoneId.systemDefault()
         val begin = from.atStartOfDay(zone).toInstant().toEpochMilli()
         val end = to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        val result = mutableMapOf<LocalDate, ShiftType>()
+        val result = mutableMapOf<LocalDate, DayShift>()
 
         val cursor = CalendarContract.Instances.query(context.contentResolver, PROJECTION, begin, end)
         cursor?.use { c ->
             while (c.moveToNext()) {
-                val type = ShiftType.parse(c.getString(0)) ?: continue
+                val title = c.getString(0)?.trim() ?: continue
+                val type = ShiftType.fromTitle(title) ?: continue
                 val millis = c.getLong(1)
                 val allDay = c.getInt(2) == 1
 
@@ -48,16 +49,11 @@ object ShiftCalendar {
                     .toLocalDate()
 
                 if (date.isBefore(from) || date.isAfter(to)) continue
-                result.merge(date, type) { old, new -> higherPriority(old, new) }
+                result.merge(date, DayShift(type, title)) { old, new ->
+                    if (new.type.rank > old.type.rank) new else old
+                }
             }
         }
         return result
     }
-
-    private fun higherPriority(a: ShiftType, b: ShiftType): ShiftType =
-        when {
-            a == ShiftType.OFF || b == ShiftType.OFF -> ShiftType.OFF
-            a == ShiftType.DAY || b == ShiftType.DAY -> ShiftType.DAY
-            else -> ShiftType.NIGHT
-        }
 }

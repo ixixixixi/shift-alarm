@@ -12,21 +12,35 @@ object ShiftSync {
         if (!ShiftCalendar.hasPermission(context)) return
 
         val today = LocalDate.now()
-        val wanted = ShiftCalendar.readTypes(context, today, today.plusDays(DAYS_AHEAD))
+        val wanted = ShiftCalendar.readShifts(context, today, today.plusDays(DAYS_AHEAD))
         val stored = AlarmStore.all(context)
+        val now = System.currentTimeMillis()
 
         // 1) 원하지 않는 알람 취소: 일정이 사라졌거나, OFF로 바뀌었거나, 종류가 바뀐 날
-        for ((date, storedType) in stored) {
-            if (wanted[date] != storedType) {
-                AlarmScheduler.cancel(context, date, storedType)
-            }
+        for ((date, alarm) in stored) {
+            val shift = wanted[date]
+            if (shift?.type == alarm.type) continue
+            AlarmScheduler.cancel(context, date, alarm.type)
+            if (shift != null) SyncLog.add(context, "${shift.title} 발견 (${date.md()})")
+            else SyncLog.add(context, "일정 없음 (${date.md()})")
+            SyncLog.add(context, "${date.md()} 알람 제거")
         }
 
-        // 2) 필요한 알람 등록 (같은 종류로 이미 등록된 날은 건너뜀)
-        for ((date, type) in wanted) {
-            if (type == ShiftType.OFF) continue
-            if (stored[date] == type) continue
-            AlarmScheduler.schedule(context, date, type)
+        // 2) 필요한 알람 등록 (같은 종류로 이미 등록된 날은 건너뜀).
+        //    이미 등록된 알람은 시간 설정을 바꿔도 그대로 두고, 새로 등록하는 날부터 새 시간을 쓴다.
+        for ((date, shift) in wanted) {
+            if (shift.type == ShiftType.OFF) continue
+            val alarm = stored[date]
+            if (alarm != null && alarm.type == shift.type) {
+                if (alarm.title != shift.title) AlarmStore.put(context, alarm.copy(title = shift.title))
+                continue
+            }
+            val time = AlarmSettings.timeOf(context, shift.type) ?: continue
+            if (AlarmScheduler.triggerMillis(date, time) <= now) continue   // 오늘 이미 지난 시각
+
+            SyncLog.add(context, "${shift.title} 발견 (${date.md()})")
+            val ok = AlarmScheduler.schedule(context, date, shift)
+            SyncLog.add(context, if (ok) "${date.md()} ${time.hm()} 등록" else "${date.md()} 등록 실패")
         }
     }
 }

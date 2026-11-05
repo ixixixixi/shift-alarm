@@ -28,10 +28,10 @@ class AlarmReceiver : BroadcastReceiver() {
         if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
 
         // 울리기 직전에 달력을 다시 확인: 그사이 OFF로 바뀌었거나 일정이 사라졌으면 울리지 않는다
-        val current = ShiftCalendar.readTypes(context, date, date)[date]
-        if (current != type) return
+        val current = ShiftCalendar.readShifts(context, date, date)[date] ?: return
+        if (current.type != type) return
 
-        RingService.start(context, type)
+        RingService.start(context, label = current.title, timeText = scheduledAt.clock(), test = false)
     }
 
     companion object {

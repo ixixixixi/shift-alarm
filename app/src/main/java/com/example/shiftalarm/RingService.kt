@@ -10,38 +10,61 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
-/** 알람 소리를 내고, 정해진 시간이 지나면 스스로 멈춘다. */
+/** 알람 소리·진동을 내고 전체화면 알람을 띄운다. 30초가 지나면 스스로 멈춘다. */
 class RingService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val autoStop = Runnable { stopSelf() }
+    private val autoStop = Runnable { finishRinging() }
     private var player: MediaPlayer? = null
+    private var vibrator: Vibrator? = null
+    private var isTest = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopSelf()
+            finishRinging()
             return START_NOT_STICKY
         }
 
-        val type = runCatching {
-            ShiftType.valueOf(intent?.getStringExtra(EXTRA_TYPE) ?: "")
-        }.getOrDefault(ShiftType.DAY)
+        isTest = intent?.getBooleanExtra(EXTRA_TEST, false) == true
+        val label = intent?.getStringExtra(EXTRA_LABEL) ?: "알람"
+        val timeText = intent?.getStringExtra(EXTRA_TIME).orEmpty()
+
+        isRinging = true
+        endsAt = System.currentTimeMillis() + RING_MS
 
         createChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(type))
+        startForeground(NOTIFICATION_ID, buildNotification(label, timeText))
         startSound()
+        startVibration()
+        if (isTest) TestAlarm.onRingStart(this)
 
         handler.removeCallbacks(autoStop)
-        handler.postDelayed(autoStop, RING_MS)   // 정해진 시간이 지나면 자동 종료
+        handler.postDelayed(autoStop, RING_MS)   // 30초 뒤 자동 종료
         return START_NOT_STICKY
+    }
+
+    /** 소리·진동을 멈추고 알림을 지운 뒤 서비스를 끝낸다. */
+    private fun finishRinging() {
+        handler.removeCallbacks(autoStop)
+        stopSound()
+        stopVibration()
+        if (isTest) TestAlarm.onRingEnd(this)
+        isTest = false
+        isRinging = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun startSound() {
@@ -75,32 +98,60 @@ class RingService : Service() {
         player = null
     }
 
+    private fun startVibration() {
+        stopVibration()
+        val v = if (Build.VERSION.SDK_INT >= 31) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            legacyVibrator()
+        }
+        vibrator = v
+        // 0.8초 진동, 0.6초 쉼을 반복
+        runCatching { v?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0)) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun legacyVibrator(): Vibrator? =
+        getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+
+    private fun stopVibration() {
+        runCatching { vibrator?.cancel() }
+        vibrator = null
+    }
+
     private fun createChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID, "근무 알람", NotificationManager.IMPORTANCE_HIGH,
-        )
+        ).apply {
+            setSound(null, null)    // 소리는 MediaPlayer로 직접 낸다 (겹치지 않게)
+            enableVibration(false)  // 진동도 직접 낸다
+        }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun buildNotification(type: ShiftType): Notification {
-        val title = when (type) {
-            ShiftType.DAY -> "주간 근무 알람"
-            ShiftType.NIGHT -> "야간 근무 알람"
-            ShiftType.OFF -> "알람"
-        }
+    private fun buildNotification(label: String, timeText: String): Notification {
+        val fullScreen = PendingIntent.getActivity(
+            this,
+            0,
+            AlarmActivity.intent(this, label, timeText),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val stopIntent = PendingIntent.getService(
             this,
             0,
             Intent(this, RingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val autoText = "${RING_MS / 1000}초 뒤 자동으로 꺼집니다"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(title)
-            .setContentText("${RING_MS / 60_000}분 뒤 자동으로 꺼집니다")
+            .setContentTitle("교대 알람 · $label")
+            .setContentText(if (timeText.isEmpty()) autoText else "$timeText · $autoText")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
+            .setContentIntent(fullScreen)
+            .setFullScreenIntent(fullScreen, true)
             .addAction(0, "끄기", stopIntent)
             .build()
     }
@@ -108,21 +159,40 @@ class RingService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
         stopSound()
+        stopVibration()
+        isRinging = false
         super.onDestroy()
     }
 
     companion object {
         const val ACTION_STOP = "com.example.shiftalarm.STOP"
-        const val EXTRA_TYPE = "type"
-        const val RING_MS = 60_000L            // 자동 종료까지 1분
-        private const val CHANNEL_ID = "shift_alarm"
+        const val EXTRA_LABEL = "label"
+        const val EXTRA_TIME = "time"
+        const val EXTRA_TEST = "test"
+        const val RING_MS = 30_000L            // 자동 종료까지 30초
+        private const val CHANNEL_ID = "shift_alarm_v2"  // 소리 없는 채널 (기존 채널 설정은 바꿀 수 없어 새 ID)
         private const val NOTIFICATION_ID = 1001
 
-        fun start(context: Context, type: ShiftType) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, RingService::class.java).putExtra(EXTRA_TYPE, type.name),
-            )
+        /** 지금 울리는 중인지. 전체화면 알람 화면이 스스로 닫힐 때 쓴다. */
+        @Volatile var isRinging = false
+        /** 자동 종료 예정 시각 */
+        @Volatile var endsAt = 0L
+
+        fun intentFor(context: Context, label: String, timeText: String, test: Boolean): Intent =
+            Intent(context, RingService::class.java)
+                .putExtra(EXTRA_LABEL, label)
+                .putExtra(EXTRA_TIME, timeText)
+                .putExtra(EXTRA_TEST, test)
+
+        fun start(context: Context, label: String, timeText: String, test: Boolean) {
+            ContextCompat.startForegroundService(context, intentFor(context, label, timeText, test))
+        }
+
+        /** 울림을 바로 멈춘다 (소리·진동·알림). */
+        fun stop(context: Context) {
+            runCatching {
+                context.startService(Intent(context, RingService::class.java).setAction(ACTION_STOP))
+            }
         }
     }
 }
