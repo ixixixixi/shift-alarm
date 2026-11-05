@@ -73,6 +73,12 @@ class MainActivity : AppCompatActivity() {
         nextDateText = findViewById(R.id.nextDateText)
         nextTimeText = findViewById(R.id.nextTimeText)
         nextSubText = findViewById(R.id.nextSubText)
+        // 남은 시간을 누르면 초 단위 표시를 켜고 끈다 (앱을 다시 열어도 유지)
+        nextSubText.setOnClickListener {
+            val on = !showSeconds()
+            getSharedPreferences(UI_PREFS, MODE_PRIVATE).edit().putBoolean(KEY_SECONDS, on).apply()
+            refreshLive()
+        }
         fixButton = findViewById(R.id.fixButton)
         skipButton = findViewById(R.id.skipButton)
         emptyText = findViewById(R.id.emptyText)
@@ -272,17 +278,28 @@ class MainActivity : AppCompatActivity() {
             2L -> "모레"
             else -> "${days}일 뒤"
         }
-        // 초 단위까지 보여 준다 (화면은 1초마다 새로 그린다)
+        // 초 단위는 남은 시간을 눌러 켰을 때만 (화면은 1초마다 새로 그린다)
         val totalSec = (left + 999) / 1000
         val d = totalSec / 86_400
         val h = totalSec % 86_400 / 3_600
         val m = totalSec % 3_600 / 60
         val sec = totalSec % 60
-        val until = when {
-            d > 0 -> "${d}일 ${h}시간 ${m}분 ${sec}초 뒤"
-            h > 0 -> "${h}시간 ${m}분 ${sec}초 뒤"
-            m > 0 -> "${m}분 ${sec}초 뒤"
-            else -> "${sec}초 뒤"
+        val until = if (showSeconds()) {
+            when {
+                d > 0 -> "${d}일 ${h}시간 ${m}분 ${sec}초 뒤"
+                h > 0 -> "${h}시간 ${m}분 ${sec}초 뒤"
+                m > 0 -> "${m}분 ${sec}초 뒤"
+                else -> "${sec}초 뒤"
+            }
+        } else {
+            val mins = (totalSec + 59) / 60          // 분 단위는 올림 (59초 남으면 1분)
+            val hh = mins / 60
+            val mm = mins % 60
+            when {
+                hh >= 24 -> "${hh / 24}일 ${hh % 24}시간 뒤"
+                hh > 0 -> "${hh}시간 ${mm}분 뒤"
+                else -> "${maxOf(1, mm)}분 뒤"
+            }
         }
         return "$dayWord · $until 울려요"
     }
@@ -301,5 +318,13 @@ class MainActivity : AppCompatActivity() {
         icon.imageTintList = ColorStateList.valueOf(color(fg))
         text.text = if (good) okText else badText
         text.setTextColor(color(fg))
+    }
+
+    private fun showSeconds() =
+        getSharedPreferences(UI_PREFS, MODE_PRIVATE).getBoolean(KEY_SECONDS, false)
+
+    companion object {
+        private const val UI_PREFS = "ui_prefs"
+        private const val KEY_SECONDS = "show_seconds"
     }
 }
