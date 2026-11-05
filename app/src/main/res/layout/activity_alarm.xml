@@ -1,68 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 알람이 울릴 때 화면 전체를 덮는 끄기 화면. 아래 절반이 통째로 "알람 끄기" 버튼이다. -->
+<!-- 알람이 울릴 때 화면 전체를 덮는 끄기 화면. 아래쪽 큰 주황 카드가 통째로 "알람 끄기" 버튼이다. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#111111"
-    android:orientation="vertical">
+    android:background="@drawable/bg_screen"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="24dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="28dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/bg_tile_big"
+            android:backgroundTint="@color/tint">
+
+            <ImageView
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_bell"
+                android:tint="@color/brown" />
+        </FrameLayout>
 
         <TextView
+            style="@style/Muted"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
             android:text="교대 알람"
-            android:textColor="#BBBBBB"
-            android:textSize="24sp" />
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/labelText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:textColor="#FFFFFF"
-            android:textSize="40sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/timeText"
+            style="@style/Jua"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:textColor="#FFFFFF"
-            android:textSize="80sp"
-            android:textStyle="bold" />
+            android:gravity="center"
+            android:textSize="40sp" />
+
+        <TextView
+            android:id="@+id/timeText"
+            style="@style/Jua"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/brown_dark"
+            android:textSize="96sp" />
 
         <TextView
             android:id="@+id/countdownText"
+            style="@style/Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_pill_outline"
+            android:paddingStart="16dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/ink_soft"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- 큰 끄기 버튼 -->
+    <LinearLayout
+        android:id="@+id/stopButton"
+        android:layout_width="match_parent"
+        android:layout_height="300dp"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/btn_stop"
+        android:clickable="true"
+        android:contentDescription="알람 끄기"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_power"
+            android:tint="#FFFFFF" />
+
+        <TextView
+            style="@style/Jua"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:textColor="#BBBBBB"
-            android:textSize="18sp" />
+            android:importantForAccessibility="no"
+            android:text="알람 끄기"
+            android:textColor="#FFFFFF"
+            android:textSize="48sp" />
+
+        <TextView
+            style="@style/Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:importantForAccessibility="no"
+            android:text="버튼 어디를 눌러도 꺼져요"
+            android:textColor="@color/on_brown_soft"
+            android:textSize="16sp" />
     </LinearLayout>
-
-    <Button
-        android:id="@+id/stopButton"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_margin="16dp"
-        android:layout_weight="1"
-        android:backgroundTint="#D32F2F"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:text="알람 끄기"
-        android:textColor="#FFFFFF"
-        android:textSize="44sp"
-        android:textStyle="bold"
-        app:cornerRadius="28dp" />
-
 </LinearLayout>

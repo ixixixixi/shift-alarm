@@ -46,6 +46,22 @@ object SyncLog {
     fun hasEntry(context: Context, date: LocalDate): Boolean =
         load(context).any { it.date == date }
 
+    /** 화면에 보여 줄 기록 한 줄 */
+    data class Item(val date: LocalDate, val recordedAt: Long, val tag: String, val message: String)
+
+    /** 오늘부터 날짜 순서. 기록 "DAY 대근 → 05:30 등록"을 태그와 내용으로 나눠 준다. */
+    fun items(context: Context): List<Item> {
+        val today = LocalDate.now()
+        return load(context)
+            .filter { !it.date.isBefore(today) }
+            .sortedWith(compareBy<Entry>({ it.date }, { it.recordedAt }))
+            .map {
+                val tag = it.message.substringBefore(" → ", "")
+                val msg = it.message.substringAfter(" → ", it.message)
+                Item(it.date, it.recordedAt, tag, msg)
+            }
+    }
+
     /** 오늘부터 날짜 순서. 같은 날짜 안에서는 먼저 기록된 것이 위. */
     fun recent(context: Context): List<String> {
         val today = LocalDate.now()

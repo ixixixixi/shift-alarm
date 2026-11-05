@@ -1,8 +1,12 @@
 package com.example.shiftalarm
 
-import android.util.TypedValue
+import android.content.res.ColorStateList
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import java.time.LocalDate
 
@@ -14,15 +18,40 @@ data class AlarmRow(
     val timeText: String?,    // OFF면 null
     val registered: Boolean,  // AlarmManager에 실제로 걸려 있는지
     val passed: Boolean,      // 오늘 이미 지난 시각인지
-) {
-    fun text(): String {
-        val head = "${date.md()} $title"
-        return when {
-            type == ShiftType.OFF -> "❌ $head\n알람 없음"
-            registered -> "✅ $head\n${timeText.orEmpty()}"
-            passed -> "⏹ $head\n${timeText.orEmpty()} (지난 시각)"
-            else -> "❌ $head\n${timeText.orEmpty()} 등록 안됨"
-        }
+)
+
+/** 11/06 금 */
+fun LocalDate.mdDow(): String = "${md()} ${dowKo()}"
+
+fun LocalDate.dowKo(): String = when (dayOfWeek.value) {
+    1 -> "월"; 2 -> "화"; 3 -> "수"; 4 -> "목"; 5 -> "금"; 6 -> "토"; else -> "일"
+}
+
+/** 근무 종류별 아이콘·색 */
+object ShiftLook {
+    fun icon(type: ShiftType) = when (type) {
+        ShiftType.DAY -> R.drawable.ic_sun
+        ShiftType.NIGHT -> R.drawable.ic_moon
+        ShiftType.OFF -> R.drawable.ic_coffee
+    }
+
+    fun tint(type: ShiftType) = when (type) {
+        ShiftType.DAY -> R.color.day_tint
+        ShiftType.NIGHT -> R.color.night_tint
+        ShiftType.OFF -> R.color.off_tint
+    }
+
+    fun fg(type: ShiftType) = when (type) {
+        ShiftType.DAY -> R.color.day_fg
+        ShiftType.NIGHT -> R.color.night_fg
+        ShiftType.OFF -> R.color.off_fg
+    }
+
+    /** 로그 태그 글자색 (태그 바탕 위에서 읽히도록 더 진하게) */
+    fun tagFg(type: ShiftType) = when (type) {
+        ShiftType.DAY -> R.color.day_tag
+        ShiftType.NIGHT -> R.color.night_tag
+        ShiftType.OFF -> R.color.ink_soft
     }
 }
 
@@ -36,26 +65,42 @@ class AlarmListAdapter : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
         notifyDataSetChanged()
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val pad = TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP, 6f, parent.resources.displayMetrics,
-        ).toInt()
-        val view = TextView(parent.context).apply {
-            layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-            textSize = 15f
-            setPadding(0, pad, 0, pad)
-        }
-        return Holder(view)
-    }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder =
+        Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_alarm, parent, false))
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.text.text = rows[position].text()
+        val row = rows[position]
+        val ctx = holder.itemView.context
+        fun color(id: Int) = ContextCompat.getColor(ctx, id)
+
+        holder.tile.backgroundTintList = ColorStateList.valueOf(color(ShiftLook.tint(row.type)))
+        holder.icon.setImageResource(ShiftLook.icon(row.type))
+        holder.icon.imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(row.type)))
+        holder.date.text = row.date.mdDow()
+        holder.title.text = row.title
+
+        val (time, timeColor, state, stateColor) = when {
+            row.type == ShiftType.OFF -> Quad("휴무", R.color.muted, "알람 없음", R.color.muted)
+            row.passed -> Quad(row.timeText.orEmpty(), R.color.muted, "지난 시각", R.color.muted)
+            row.registered -> Quad(row.timeText.orEmpty(), R.color.ink, "등록됨", R.color.ok_fg)
+            else -> Quad(row.timeText.orEmpty(), R.color.ink, "등록 안 됨", R.color.bad_fg)
+        }
+        holder.time.text = time
+        holder.time.setTextColor(color(timeColor))
+        holder.state.text = state
+        holder.state.setTextColor(color(stateColor))
     }
 
     override fun getItemCount(): Int = rows.size
 
-    class Holder(val text: TextView) : RecyclerView.ViewHolder(text)
+    private data class Quad(val a: String, val b: Int, val c: String, val d: Int)
+
+    class Holder(view: View) : RecyclerView.ViewHolder(view) {
+        val tile: View = view.findViewById(R.id.rowTile)
+        val icon: ImageView = view.findViewById(R.id.rowIcon)
+        val date: TextView = view.findViewById(R.id.rowDate)
+        val title: TextView = view.findViewById(R.id.rowTitle)
+        val time: TextView = view.findViewById(R.id.rowTime)
+        val state: TextView = view.findViewById(R.id.rowState)
+    }
 }

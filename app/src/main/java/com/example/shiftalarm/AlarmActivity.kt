@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
@@ -50,7 +49,7 @@ class AlarmActivity : AppCompatActivity() {
         countdownText = findViewById(R.id.countdownText)
         showContent(intent)
 
-        findViewById<Button>(R.id.stopButton).setOnClickListener {
+        findViewById<View>(R.id.stopButton).setOnClickListener {
             RingService.stop(this)
             finish()
         }
