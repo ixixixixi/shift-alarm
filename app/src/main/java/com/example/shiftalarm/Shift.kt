@@ -43,5 +43,5 @@ fun LocalDate.md(): String = String.format("%02d/%02d", monthValue, dayOfMonth)
 fun Long.clock(pattern: String = "HH:mm"): String =
     Instant.ofEpochMilli(this)
         .atZone(ZoneId.systemDefault())
-        .toLocalTime()
+        .toLocalDateTime()   // 날짜까지 남겨야 "MM/dd HH:mm" 같은 형식도 쓸 수 있다
         .format(DateTimeFormatter.ofPattern(pattern))
