@@ -138,7 +138,7 @@ class MainActivity : AppCompatActivity() {
         nightDraftText.text = "NIGHT 알람: ${draftNight.hm()}"
     }
 
-    /** 저장 후 바로 재동기화. 이미 등록된 알람은 그대로 두고, 새로 등록되는 날부터 새 시간을 쓴다. */
+    /** 저장 후 바로 재동기화. 이미 등록된 알람도 새 시간으로 다시 걸린다. */
     private fun saveTimes() {
         AlarmSettings.save(this, draftDay, draftNight)
         Toast.makeText(this, "알람 시간을 저장했습니다", Toast.LENGTH_SHORT).show()
@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             if (shift.type == ShiftType.OFF) {
                 AlarmRow(date, shift.type, shift.title, null, registered = false, passed = false)
             } else {
-                // 이미 등록된 알람은 등록 당시 시각을, 아니면 현재 설정 시각을 보여 준다
+                // 등록된 알람의 시각을, 아니면 현재 설정 시각을 보여 준다
                 val time = stored[date]?.takeIf { it.type == shift.type }?.time
                     ?: AlarmSettings.timeOf(app, shift.type)
                 val registered = AlarmScheduler.isRegistered(app, date, shift.type)

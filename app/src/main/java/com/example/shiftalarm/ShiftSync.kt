@@ -29,27 +29,42 @@ object ShiftSync {
             SyncLog.add(context, date, "${shift?.title ?: "일정 없음"} → 알람 제거")
         }
 
-        // 2) 필요한 알람 등록 (같은 종류로 이미 등록된 날은 건너뜀).
-        //    이미 등록된 알람은 시간 설정을 바꿔도 그대로 두고, 새로 등록하는 날부터 새 시간을 쓴다.
+        // 2) 필요한 알람 등록. 같은 종류·같은 시각으로 이미 등록된 날은 건너뛴다.
+        //    알람 시간 설정이 바뀌었으면 이미 등록된 알람도 새 시간으로 다시 건다.
         for ((date, shift) in wanted) {
             if (shift.type == ShiftType.OFF) {
                 // 기록이 없는 날은 현재 상태를 한 줄 남겨, 로그에 날짜가 빠짐없이 보이게 한다
                 if (!SyncLog.hasEntry(context, date)) SyncLog.add(context, date, "${shift.title} → 알람 없음")
                 continue
             }
+            val time = AlarmSettings.timeOf(context, shift.type) ?: continue
             val alarm = stored[date]
-            if (alarm != null && alarm.type == shift.type) {
+            if (alarm != null && alarm.type == shift.type && alarm.time == time) {
                 if (alarm.title != shift.title) AlarmStore.put(context, alarm.copy(title = shift.title))
                 if (!SyncLog.hasEntry(context, date)) {
                     SyncLog.add(context, date, "${shift.title} → ${alarm.time.hm()} 등록됨")
                 }
                 continue
             }
-            val time = AlarmSettings.timeOf(context, shift.type) ?: continue
-            if (AlarmScheduler.triggerMillis(date, time) <= now) continue   // 오늘 이미 지난 시각
+
+            // 시간 설정이 바뀐 알람: 예전 시각 알람을 지우고 새 시각으로 다시 건다
+            val changedFrom = alarm?.takeIf { it.type == shift.type }?.time
+            if (changedFrom != null) AlarmScheduler.cancel(context, date, shift.type)
+
+            if (AlarmScheduler.triggerMillis(date, time) <= now) {
+                if (changedFrom != null) {
+                    SyncLog.add(context, date, "${shift.title} → 새 시각 ${time.hm()}이 이미 지나 알람 없음")
+                }
+                continue
+            }
 
             val ok = AlarmScheduler.schedule(context, date, shift)
-            SyncLog.add(context, date, if (ok) "${shift.title} → ${time.hm()} 등록" else "${shift.title} → 등록 실패")
+            val msg = when {
+                !ok -> "${shift.title} → 등록 실패"
+                changedFrom != null -> "${shift.title} → ${changedFrom.hm()}에서 ${time.hm()}로 변경"
+                else -> "${shift.title} → ${time.hm()} 등록"
+            }
+            SyncLog.add(context, date, msg)
         }
     }
 }
