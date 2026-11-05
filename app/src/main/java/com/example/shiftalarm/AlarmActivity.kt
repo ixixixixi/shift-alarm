@@ -88,6 +88,6 @@ class AlarmActivity : AppCompatActivity() {
             Intent(context, AlarmActivity::class.java)
                 .putExtra(RingService.EXTRA_LABEL, label)
                 .putExtra(RingService.EXTRA_TIME, timeText)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }

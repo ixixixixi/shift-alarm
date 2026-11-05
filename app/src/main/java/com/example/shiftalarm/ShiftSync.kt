@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /** 달력과 등록된 알람을 맞춘다. 앱 실행, 수동 동기화, 부팅, 하루 한 번 주기 작업에서 호출. */
 object ShiftSync {
-    private const val DAYS_AHEAD = 7L
+    const val DAYS_AHEAD = 15L
 
     // 화면 열기, 버튼, 백그라운드 작업이 동시에 불러도 한 번에 하나만 돌게 한다.
     // 잠금이 없으면 서로 "아직 등록 안 됨"으로 보고 같은 알람을 중복 등록한다.

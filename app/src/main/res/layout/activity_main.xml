@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -32,6 +32,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:text="권한 허용" />
+
+        <Button
+            android:id="@+id/alarmScreenButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="알람 화면 설정 열기 (⚠ 항목)" />
 
         <!-- 3. 다음 알람 -->
         <TextView
@@ -70,7 +76,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="예약 알람 목록 (앞으로 7일)"
+            android:text="예약 알람 목록 (앞으로 15일)"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -179,12 +185,32 @@
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/logText"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:text="칸 안을 위아래로 끌면 전체 기록을 볼 수 있습니다"
+            android:textSize="12sp" />
+
+        <!-- 로그 전용 스크롤 칸: 칸 안에서 끌면 로그만 움직인다 -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/logScroll"
+            android:layout_width="match_parent"
+            android:layout_height="360dp"
             android:layout_marginTop="6dp"
-            android:lineSpacingExtra="2dp"
-            android:textSize="14sp" />
+            android:background="#14000000"
+            android:fadeScrollbars="false"
+            android:nestedScrollingEnabled="true"
+            android:padding="10dp"
+            android:scrollbarStyle="insideOverlay"
+            android:scrollbars="vertical">
+
+            <TextView
+                android:id="@+id/logText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="2dp"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
+        </androidx.core.widget.NestedScrollView>
 
         <Button
             android:id="@+id/syncButton"
@@ -194,4 +220,4 @@
             android:text="지금 동기화" />
 
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

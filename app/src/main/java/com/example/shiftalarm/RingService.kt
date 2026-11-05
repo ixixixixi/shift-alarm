@@ -50,6 +50,10 @@ class RingService : Service() {
         startVibration()
         if (isTest) TestAlarm.onRingStart(this)
 
+        // 알림 팝업 대신 큰 끄기 화면을 바로 띄운다.
+        // 휴대폰을 쓰는 중에도 뜨려면 "다른 앱 위에 표시" 권한이 필요하다. 없으면 알림 쪽 전체화면으로 대신한다.
+        runCatching { startActivity(AlarmActivity.intent(this, label, timeText)) }
+
         handler.removeCallbacks(autoStop)
         handler.postDelayed(autoStop, RING_MS)   // 30초 뒤 자동 종료
         return START_NOT_STICKY

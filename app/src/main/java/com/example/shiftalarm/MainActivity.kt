@@ -1,8 +1,12 @@
 package com.example.shiftalarm
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -72,6 +76,7 @@ class MainActivity : AppCompatActivity() {
         updateDraftLabels()
 
         findViewById<Button>(R.id.permButton).setOnClickListener { requestPermissions() }
+        findViewById<Button>(R.id.alarmScreenButton).setOnClickListener { openAlarmScreenSettings() }
         findViewById<Button>(R.id.dayPickButton).setOnClickListener { pickTime(isDay = true) }
         findViewById<Button>(R.id.nightPickButton).setOnClickListener { pickTime(isDay = false) }
         findViewById<Button>(R.id.saveTimeButton).setOnClickListener { saveTimes() }
@@ -174,7 +179,7 @@ class MainActivity : AppCompatActivity() {
     private fun loadSnapshot(app: Context): Snapshot {
         val today = LocalDate.now()
         val now = System.currentTimeMillis()
-        val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(7))
+        val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(ShiftSync.DAYS_AHEAD))
         val stored = AlarmStore.all(app)
 
         val rows = wanted.toSortedMap().map { (date, shift) ->
@@ -237,7 +242,39 @@ class MainActivity : AppCompatActivity() {
         } else {
             "⚠ 배터리 최적화 제외 필요"
         }
-        return listOf(calendar, notification, battery).joinToString("\n")
+        val overlay = if (Settings.canDrawOverlays(this)) "✅ 다른 앱 위에 표시 (큰 알람 화면)"
+        else "⚠ 다른 앱 위에 표시 필요 (큰 알람 화면)"
+        val lines = mutableListOf(calendar, notification, battery, overlay)
+        if (Build.VERSION.SDK_INT >= 34) {
+            lines += if (getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
+                "✅ 전체 화면 알림"
+            } else {
+                "⚠ 전체 화면 알림 허용 필요"
+            }
+        }
+        return lines.joinToString("\n")
+    }
+
+    /** 큰 알람 화면에 필요한 설정 중 아직 안 된 것 하나를 연다. */
+    private fun openAlarmScreenSettings() {
+        val pkg = Uri.parse("package:$packageName")
+        val intent = when {
+            !Settings.canDrawOverlays(this) ->
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
+            Build.VERSION.SDK_INT >= 34 &&
+                !getSystemService(NotificationManager::class.java).canUseFullScreenIntent() ->
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg)
+            !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName) ->
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            else -> {
+                Toast.makeText(this, "필요한 설정이 모두 되어 있습니다", Toast.LENGTH_SHORT).show()
+                return
+            }
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            // 기기에서 해당 화면을 못 열면 앱 정보 화면으로
+            runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
+        }
     }
 
     // 9. 테스트 예약 상태
