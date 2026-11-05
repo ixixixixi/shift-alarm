@@ -40,12 +40,13 @@ class RingService : Service() {
         isTest = intent?.getBooleanExtra(EXTRA_TEST, false) == true
         val label = intent?.getStringExtra(EXTRA_LABEL) ?: "알람"
         val timeText = intent?.getStringExtra(EXTRA_TIME).orEmpty()
+        val ringMs = intent?.getLongExtra(EXTRA_RING_MS, RING_MS)?.takeIf { it > 0 } ?: RING_MS
 
         isRinging = true
-        endsAt = System.currentTimeMillis() + RING_MS
+        endsAt = System.currentTimeMillis() + ringMs
 
         createChannel()
-        startForeground(NOTIFICATION_ID, buildNotification(label, timeText))
+        startForeground(NOTIFICATION_ID, buildNotification(label, timeText, ringMs))
         startSound()
         startVibration()
         if (isTest) TestAlarm.onRingStart(this)
@@ -55,7 +56,7 @@ class RingService : Service() {
         runCatching { startActivity(AlarmActivity.intent(this, label, timeText)) }
 
         handler.removeCallbacks(autoStop)
-        handler.postDelayed(autoStop, RING_MS)   // 30초 뒤 자동 종료
+        handler.postDelayed(autoStop, ringMs)   // 정해진 시간 뒤 자동 종료 (기본 30초)
         return START_NOT_STICKY
     }
 
@@ -133,7 +134,7 @@ class RingService : Service() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
-    private fun buildNotification(label: String, timeText: String): Notification {
+    private fun buildNotification(label: String, timeText: String, ringMs: Long): Notification {
         val fullScreen = PendingIntent.getActivity(
             this,
             0,
@@ -146,7 +147,7 @@ class RingService : Service() {
             Intent(this, RingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val autoText = "${RING_MS / 1000}초 뒤 자동으로 꺼집니다"
+        val autoText = "${ringMs / 1000}초 뒤 자동으로 꺼집니다"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("교대 알람 · $label")
@@ -173,6 +174,7 @@ class RingService : Service() {
         const val EXTRA_LABEL = "label"
         const val EXTRA_TIME = "time"
         const val EXTRA_TEST = "test"
+        const val EXTRA_RING_MS = "ringMs"
         const val RING_MS = 30_000L            // 자동 종료까지 30초
         private const val CHANNEL_ID = "shift_alarm_v2"  // 소리 없는 채널 (기존 채널 설정은 바꿀 수 없어 새 ID)
         private const val NOTIFICATION_ID = 1001
@@ -182,11 +184,18 @@ class RingService : Service() {
         /** 자동 종료 예정 시각 */
         @Volatile var endsAt = 0L
 
-        fun intentFor(context: Context, label: String, timeText: String, test: Boolean): Intent =
+        fun intentFor(
+            context: Context,
+            label: String,
+            timeText: String,
+            test: Boolean,
+            ringMs: Long = RING_MS,
+        ): Intent =
             Intent(context, RingService::class.java)
                 .putExtra(EXTRA_LABEL, label)
                 .putExtra(EXTRA_TIME, timeText)
                 .putExtra(EXTRA_TEST, test)
+                .putExtra(EXTRA_RING_MS, ringMs)
 
         fun start(context: Context, label: String, timeText: String, test: Boolean) {
             ContextCompat.startForegroundService(context, intentFor(context, label, timeText, test))

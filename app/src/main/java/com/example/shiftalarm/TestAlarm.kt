@@ -12,6 +12,7 @@ data class TestState(
     val triggerAt: Long,      // 예약된 실행 시각
     val ringStartedAt: Long,  // 실제로 울리기 시작한 시각
     val lastSuccessAt: Long,  // 마지막으로 끝까지 울린 시각
+    val ringMs: Long,         // 울리는 시간 (자동 종료까지)
 ) {
     enum class Status { IDLE, SCHEDULED, RINGING, SUCCESS, CANCELLED }
 }
@@ -37,22 +38,27 @@ object TestAlarm {
             triggerAt = p.getLong("triggerAt", 0L),
             ringStartedAt = p.getLong("ringStartedAt", 0L),
             lastSuccessAt = p.getLong("lastSuccessAt", 0L),
+            ringMs = p.getLong("ringMs", RingService.RING_MS),
         )
-        // 울리는 중으로 남아 있는데 30초가 지났으면 (서비스가 강제로 끝난 경우) 성공으로 본다
-        val expired = s.ringStartedAt + RingService.RING_MS
+        // 울리는 중으로 남아 있는데 울림 시간이 지났으면 (서비스가 강제로 끝난 경우) 성공으로 본다
+        val expired = s.ringStartedAt + s.ringMs
         return if (s.status == TestState.Status.RINGING && System.currentTimeMillis() >= expired) {
             s.copy(status = TestState.Status.SUCCESS, lastSuccessAt = expired)
         } else s
     }
 
+    /** 5초 테스트는 8초만 울리고, 나머지 테스트는 기본 30초 울린다. */
+    fun ringMsFor(seconds: Int): Long = if (seconds == 5) 8_000L else RingService.RING_MS
+
     fun schedule(context: Context, seconds: Int) {
         cancelPending(context)
+        val ringMs = ringMsFor(seconds)
         val trigger = System.currentTimeMillis() + seconds * 1000L
         val label = "${seconds}초 테스트"
         val fire = PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,
-            RingService.intentFor(context, label, "", test = true),
+            RingService.intentFor(context, label, "", test = true, ringMs = ringMs),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val show = PendingIntent.getActivity(
@@ -69,6 +75,7 @@ object TestAlarm {
                 label = label,
                 triggerAt = trigger,
                 ringStartedAt = 0L,
+                ringMs = ringMs,
             ),
         )
     }
@@ -120,6 +127,7 @@ object TestAlarm {
             .putLong("triggerAt", s.triggerAt)
             .putLong("ringStartedAt", s.ringStartedAt)
             .putLong("lastSuccessAt", s.lastSuccessAt)
+            .putLong("ringMs", s.ringMs)
             .apply()
     }
 }

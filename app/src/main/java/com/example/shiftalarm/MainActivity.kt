@@ -86,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.dayPickButton).setOnClickListener { pickTime(isDay = true) }
         findViewById<Button>(R.id.nightPickButton).setOnClickListener { pickTime(isDay = false) }
         findViewById<Button>(R.id.saveTimeButton).setOnClickListener { saveTimes() }
+        findViewById<Button>(R.id.test5Button).setOnClickListener { startTest(5) }
         findViewById<Button>(R.id.test10Button).setOnClickListener { startTest(10) }
         findViewById<Button>(R.id.test30Button).setOnClickListener { startTest(30) }
         findViewById<Button>(R.id.testCancelButton).setOnClickListener { cancelTest() }
@@ -298,7 +299,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             TestState.Status.RINGING -> {
-                val left = maxOf(0L, (s.ringStartedAt + RingService.RING_MS - now + 999) / 1000)
+                val left = maxOf(0L, (s.ringStartedAt + s.ringMs - now + 999) / 1000)
                 "🔔 테스트 실행 중\n${s.label}\n자동 종료까지 ${left}초"
             }
             TestState.Status.SUCCESS -> "✅ 마지막 테스트 성공\n${s.lastSuccessAt.clock("HH:mm:ss")}"
