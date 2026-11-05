@@ -54,7 +54,7 @@ class LogActivity : AppCompatActivity() {
                 result.onSuccess { items ->
                     adapter.submit(items)
                     note.text = if (items.isEmpty()) "아직 기록이 없어요."
-                    else "가까운 날짜부터 보여요. 지난 날짜는 지워져요."
+                    else "날짜마다 마지막으로 바뀐 내용만 보여요. 가까운 날짜부터."
                 }.onFailure { e ->
                     note.text = "동기화 중 오류가 났어요:\n${e.stackTraceToString().take(1500)}"
                 }

@@ -35,7 +35,8 @@ object SyncLog {
     @Synchronized
     fun add(context: Context, date: LocalDate, message: String) {
         val today = LocalDate.now()
-        val entries = (load(context) + Entry(date, System.currentTimeMillis(), message))
+        // 날짜마다 마지막 기록 하나만 남긴다: 같은 날짜의 예전 기록은 새 기록으로 바꾼다
+        val entries = (load(context).filter { it.date != date } + Entry(date, System.currentTimeMillis(), message))
             .filter { !it.date.isBefore(today) }      // 지난 날짜는 버린다
             .sortedByDescending { it.recordedAt }
             .take(MAX_ENTRIES)
@@ -49,12 +50,14 @@ object SyncLog {
     /** 화면에 보여 줄 기록 한 줄 */
     data class Item(val date: LocalDate, val recordedAt: Long, val tag: String, val message: String)
 
-    /** 오늘부터 날짜 순서. 기록 "DAY 대근 → 05:30 등록"을 태그와 내용으로 나눠 준다. */
+    /** 오늘부터 날짜 순서, 날짜마다 마지막 기록 하나. "DAY 대근 → 05:30 등록"을 태그와 내용으로 나눠 준다. */
     fun items(context: Context): List<Item> {
         val today = LocalDate.now()
         return load(context)
             .filter { !it.date.isBefore(today) }
-            .sortedWith(compareBy<Entry>({ it.date }, { it.recordedAt }))
+            .groupBy { it.date }
+            .map { (_, list) -> list.maxBy { it.recordedAt } }   // 예전 버전에서 쌓인 기록도 마지막 것만
+            .sortedBy { it.date }
             .map {
                 val tag = it.message.substringBefore(" → ", "")
                 val msg = it.message.substringAfter(" → ", it.message)

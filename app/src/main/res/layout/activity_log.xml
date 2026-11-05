@@ -18,7 +18,7 @@
         android:paddingTop="18dp"
         android:paddingEnd="20dp"
         android:paddingBottom="12dp"
-        android:text="가까운 날짜부터 보여요. 지난 날짜는 지워져요." />
+        android:text="날짜마다 마지막으로 바뀐 내용만 보여요. 가까운 날짜부터." />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/logList"
