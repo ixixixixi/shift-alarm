@@ -19,6 +19,16 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # 앱 글꼴(Jua, Gowun Dodum, 둘 다 OFL 무료 글꼴)을 빌드할 때 내려받아 넣는다
+      - name: Download fonts
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fsSL --retry 3 -o app/src/main/res/font/jua.ttf \
+            https://github.com/google/fonts/raw/main/ofl/jua/Jua-Regular.ttf
+          curl -fsSL --retry 3 -o app/src/main/res/font/gowun_dodum.ttf \
+            https://github.com/google/fonts/raw/main/ofl/gowundodum/GowunDodum-Regular.ttf
+          ls -la app/src/main/res/font
+
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
 

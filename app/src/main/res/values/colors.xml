@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#FFF6EC</color>
+    <color name="card">#FFFFFF</color>
+    <color name="line">#F1E2D3</color>
+    <color name="line_soft">#F6EADD</color>
+    <color name="dash">#E6CDB4</color>
+    <color name="brown">#A4541F</color>
+    <color name="brown_dark">#7A3A12</color>
+    <color name="brown_chip">#8C4518</color>
+    <color name="ink">#3A2618</color>
+    <color name="ink_soft">#5C4636</color>
+    <color name="muted">#7A6656</color>
+    <color name="chev">#B9A08A</color>
+    <color name="tint">#FBE3CF</color>
+    <color name="tint_shadow">#EBC9A9</color>
+    <color name="on_brown_soft">#FFE9D6</color>
+    <color name="ok_bg">#EAF5EC</color>
+    <color name="ok_fg">#1F5C36</color>
+    <color name="warn_bg">#FFF1DD</color>
+    <color name="warn_fg">#8A4A00</color>
+    <color name="bad_bg">#FDE8E4</color>
+    <color name="bad_fg">#A1301A</color>
+    <color name="day_tint">#FCEBC8</color>
+    <color name="day_fg">#9A5B00</color>
+    <color name="day_tag">#7A4700</color>
+    <color name="night_tint">#E3E9F7</color>
+    <color name="night_fg">#33508A</color>
+    <color name="night_tag">#2A4373</color>
+    <color name="off_tint">#F1E8DE</color>
+    <color name="off_fg">#6E5A4A</color>
+    <color name="stop">#C2410C</color>
+    <color name="stop_dark">#8A2E08</color>
+</resources>
