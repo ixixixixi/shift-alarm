@@ -5,7 +5,7 @@ import java.time.LocalDate
 
 /** 달력과 등록된 알람을 맞춘다. 앱 실행, 수동 동기화, 부팅, 하루 한 번 주기 작업에서 호출. */
 object ShiftSync {
-    const val DAYS_AHEAD = 15L
+    const val DAYS_AHEAD = 30L
 
     // 화면 열기, 버튼, 백그라운드 작업이 동시에 불러도 한 번에 하나만 돌게 한다.
     // 잠금이 없으면 서로 "아직 등록 안 됨"으로 보고 같은 알람을 중복 등록한다.
@@ -26,26 +26,30 @@ object ShiftSync {
             val shift = wanted[date]
             if (shift?.type == alarm.type) continue
             AlarmScheduler.cancel(context, date, alarm.type)
-            if (shift != null) SyncLog.add(context, "${shift.title} 발견 (${date.md()})")
-            else SyncLog.add(context, "일정 없음 (${date.md()})")
-            SyncLog.add(context, "${date.md()} 알람 제거")
+            SyncLog.add(context, date, "${shift?.title ?: "일정 없음"} → 알람 제거")
         }
 
         // 2) 필요한 알람 등록 (같은 종류로 이미 등록된 날은 건너뜀).
         //    이미 등록된 알람은 시간 설정을 바꿔도 그대로 두고, 새로 등록하는 날부터 새 시간을 쓴다.
         for ((date, shift) in wanted) {
-            if (shift.type == ShiftType.OFF) continue
+            if (shift.type == ShiftType.OFF) {
+                // 기록이 없는 날은 현재 상태를 한 줄 남겨, 로그에 날짜가 빠짐없이 보이게 한다
+                if (!SyncLog.hasEntry(context, date)) SyncLog.add(context, date, "${shift.title} → 알람 없음")
+                continue
+            }
             val alarm = stored[date]
             if (alarm != null && alarm.type == shift.type) {
                 if (alarm.title != shift.title) AlarmStore.put(context, alarm.copy(title = shift.title))
+                if (!SyncLog.hasEntry(context, date)) {
+                    SyncLog.add(context, date, "${shift.title} → ${alarm.time.hm()} 등록됨")
+                }
                 continue
             }
             val time = AlarmSettings.timeOf(context, shift.type) ?: continue
             if (AlarmScheduler.triggerMillis(date, time) <= now) continue   // 오늘 이미 지난 시각
 
-            SyncLog.add(context, "${shift.title} 발견 (${date.md()})")
             val ok = AlarmScheduler.schedule(context, date, shift)
-            SyncLog.add(context, if (ok) "${date.md()} ${time.hm()} 등록" else "${date.md()} 등록 실패")
+            SyncLog.add(context, date, if (ok) "${shift.title} → ${time.hm()} 등록" else "${shift.title} → 등록 실패")
         }
     }
 }

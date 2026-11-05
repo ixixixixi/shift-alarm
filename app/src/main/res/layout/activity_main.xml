@@ -76,7 +76,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:text="예약 알람 목록 (앞으로 15일)"
+            android:text="예약 알람 목록 (앞으로 30일)"
             android:textSize="18sp"
             android:textStyle="bold" />
 

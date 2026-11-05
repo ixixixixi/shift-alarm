@@ -1,30 +1,57 @@
 package com.example.shiftalarm
 
 import android.content.Context
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 
-/** 최근 동기화 기록. 바뀐 것(등록·제거)만 남기고, 최신 100줄까지 보관한다. */
+/**
+ * 동기화 기록. 알람 날짜별로 남기고, 화면에는 날짜가 가까운 순서(오늘·내일이 맨 위)로 보여 준다.
+ * 지난 날짜의 기록은 지운다.
+ */
 object SyncLog {
     private const val PREFS = "sync_log"
-    private const val KEY = "lines"
-    private const val MAX_LINES = 100
-    private val STAMP = DateTimeFormatter.ofPattern("MM/dd HH:mm")
+    private const val KEY = "entries"
+    private const val MAX_ENTRIES = 300
+
+    private class Entry(val date: LocalDate, val recordedAt: Long, val message: String) {
+        fun encode() = "$date|$recordedAt|$message"
+    }
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    @Synchronized
-    fun add(context: Context, message: String) {
-        val line = "[${LocalDateTime.now().format(STAMP)}] $message"
-        val lines = (listOf(line) + recent(context)).take(MAX_LINES)
-        prefs(context).edit().putString(KEY, lines.joinToString("\n")).apply()
-    }
-
-    /** 최신 기록이 맨 위 */
-    fun recent(context: Context): List<String> =
+    private fun load(context: Context): List<Entry> =
         prefs(context).getString(KEY, null)
             ?.split("\n")
-            ?.filter { it.isNotBlank() }
+            ?.mapNotNull { line ->
+                val parts = line.split("|", limit = 3)
+                if (parts.size < 3) return@mapNotNull null
+                val date = runCatching { LocalDate.parse(parts[0]) }.getOrNull() ?: return@mapNotNull null
+                val at = parts[1].toLongOrNull() ?: return@mapNotNull null
+                Entry(date, at, parts[2])
+            }
             ?: emptyList()
+
+    /** date: 이 기록이 가리키는 알람 날짜 */
+    @Synchronized
+    fun add(context: Context, date: LocalDate, message: String) {
+        val today = LocalDate.now()
+        val entries = (load(context) + Entry(date, System.currentTimeMillis(), message))
+            .filter { !it.date.isBefore(today) }      // 지난 날짜는 버린다
+            .sortedByDescending { it.recordedAt }
+            .take(MAX_ENTRIES)
+        prefs(context).edit().putString(KEY, entries.joinToString("\n") { it.encode() }).apply()
+    }
+
+    /** 이 날짜에 남은 기록이 있는지 */
+    fun hasEntry(context: Context, date: LocalDate): Boolean =
+        load(context).any { it.date == date }
+
+    /** 오늘부터 날짜 순서. 같은 날짜 안에서는 먼저 기록된 것이 위. */
+    fun recent(context: Context): List<String> {
+        val today = LocalDate.now()
+        return load(context)
+            .filter { !it.date.isBefore(today) }
+            .sortedWith(compareBy<Entry>({ it.date }, { it.recordedAt }))
+            .map { "${it.date.md()}  ${it.message}  (기록 ${it.recordedAt.clock("MM/dd HH:mm")})" }
+    }
 }
