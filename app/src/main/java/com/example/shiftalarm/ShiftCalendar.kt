@@ -16,6 +16,7 @@ object ShiftCalendar {
     private val PROJECTION = arrayOf(
         CalendarContract.Instances.TITLE,
         CalendarContract.Instances.BEGIN,
+        CalendarContract.Instances.END,
         CalendarContract.Instances.ALL_DAY,
     )
 
@@ -40,17 +41,33 @@ object ShiftCalendar {
             while (c.moveToNext()) {
                 val title = c.getString(0)?.trim() ?: continue
                 val type = ShiftType.fromTitle(title) ?: continue
-                val millis = c.getLong(1)
-                val allDay = c.getInt(2) == 1
+                val beginMillis = c.getLong(1)
+                val endMillis = c.getLong(2)
+                val allDay = c.getInt(3) == 1
 
                 // 종일 일정은 UTC 자정으로 저장되어 있으므로 UTC 기준으로 날짜를 읽어야 하루 밀리지 않는다.
-                val date = Instant.ofEpochMilli(millis)
+                val firstDate = Instant.ofEpochMilli(beginMillis)
                     .atZone(if (allDay) ZoneOffset.UTC else zone)
                     .toLocalDate()
 
-                if (date.isBefore(from) || date.isAfter(to)) continue
-                result.merge(date, DayShift(type, title)) { old, new ->
-                    if (new.type.rank > old.type.rank) new else old
+                // 여러 날짜에 걸친 종일 일정(예: 11/6~11/7 NIGHT)은 하루하루 각각 근무로 본다.
+                // 종일 일정의 END는 마지막 날의 다음 날 자정이므로 그 전날까지가 근무일이다.
+                // 시간이 정해진 일정은 시작한 날 하루만 본다 (야간처럼 자정을 넘겨도 하루 근무).
+                val lastDate = if (allDay) {
+                    Instant.ofEpochMilli(endMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                        .minusDays(1)
+                        .let { if (it.isBefore(firstDate)) firstDate else it }
+                } else {
+                    firstDate
+                }
+
+                var date = if (firstDate.isBefore(from)) from else firstDate
+                val last = if (lastDate.isAfter(to)) to else lastDate
+                while (!date.isAfter(last)) {
+                    result.merge(date, DayShift(type, title)) { old, new ->
+                        if (new.type.rank > old.type.rank) new else old
+                    }
+                    date = date.plusDays(1)
                 }
             }
         }
