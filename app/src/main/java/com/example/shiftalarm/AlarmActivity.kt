@@ -16,6 +16,7 @@ class AlarmActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var countdownText: TextView
+    private lateinit var snoozeButton: View
 
     private val tick = object : Runnable {
         override fun run() {
@@ -25,7 +26,9 @@ class AlarmActivity : AppCompatActivity() {
                 return
             }
             val left = maxOf(0L, (RingService.endsAt - System.currentTimeMillis() + 999) / 1000)
-            countdownText.text = "자동 종료까지 ${left}초"
+            val n = RingService.currentSnooze
+            countdownText.text = if (n > 0) "다시 울림 ${n}번째 · ${left}초 뒤 멈춤" else "자동 종료까지 ${left}초"
+            snoozeButton.visibility = if (RingService.currentIsTest) View.GONE else View.VISIBLE
             handler.postDelayed(this, 500L)
         }
     }
@@ -47,6 +50,11 @@ class AlarmActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_alarm)
         countdownText = findViewById(R.id.countdownText)
+        snoozeButton = findViewById(R.id.snoozeButton)
+        snoozeButton.setOnClickListener {
+            RingService.snooze(this)
+            finish()
+        }
         showContent(intent)
 
         findViewById<View>(R.id.stopButton).setOnClickListener {

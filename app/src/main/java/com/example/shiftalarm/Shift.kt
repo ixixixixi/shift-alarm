@@ -21,12 +21,18 @@ enum class ShiftType(val rank: Int) {
         fun fromTitle(title: String?): ShiftType? {
             val t = title?.uppercase() ?: return null
             return when {
-                "OFF" in t -> OFF
-                "DAY" in t -> DAY
-                "NIGHT" in t -> NIGHT
+                OFF_WORD.containsMatchIn(t) -> OFF
+                DAY_WORD.containsMatchIn(t) -> DAY
+                NIGHT_WORD.containsMatchIn(t) -> NIGHT
                 else -> null
             }
         }
+
+        // 앞뒤가 영문자가 아닐 때만 단어로 본다.
+        // "DAY 대근", "DAY대근", "(NIGHT)" 은 인식하고 BIRTHDAY, HOLIDAY, MIDNIGHT, OFFICE 는 무시한다.
+        private val OFF_WORD = Regex("(?<![A-Z])OFF(?![A-Z])")
+        private val DAY_WORD = Regex("(?<![A-Z])DAY(?![A-Z])")
+        private val NIGHT_WORD = Regex("(?<![A-Z])NIGHT(?![A-Z])")
     }
 }
 

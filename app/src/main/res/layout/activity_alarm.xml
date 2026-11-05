@@ -73,12 +73,22 @@
             android:textSize="15sp" />
     </LinearLayout>
 
+    <!-- 5분 뒤 다시 울림 -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/snoozeButton"
+        style="@style/Btn.Soft"
+        android:layout_width="match_parent"
+        android:layout_height="69dp"
+        android:layout_marginTop="16dp"
+        android:text="5분 뒤 다시 울림"
+        android:textSize="22sp" />
+
     <!-- 큰 끄기 버튼 -->
     <LinearLayout
         android:id="@+id/stopButton"
         android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:layout_marginTop="20dp"
+        android:layout_height="260dp"
+        android:layout_marginTop="14dp"
         android:background="@drawable/btn_stop"
         android:clickable="true"
         android:contentDescription="알람 끄기"

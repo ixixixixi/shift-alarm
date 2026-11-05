@@ -40,13 +40,18 @@ object Perms {
             !overlay(activity) -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg)
             Build.VERSION.SDK_INT >= 34 && !fullScreen(activity) ->
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg)
-            !battery(activity) -> Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            // 앱 목록 대신 "이 앱 허용할까요?" 창을 바로 띄운다
+            !battery(activity) -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)
             else -> {
                 Toast.makeText(activity, "필요한 설정이 모두 되어 있어요", Toast.LENGTH_SHORT).show()
                 return
             }
         }
-        runCatching { activity.startActivity(intent) }.onFailure {
+        runCatching { activity.startActivity(intent) }.recoverCatching {
+            // 배터리 허용 창을 못 띄우는 기기면 배터리 최적화 목록으로
+            if (intent.action != Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) throw it
+            activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }.onFailure {
             // 기기에서 해당 화면을 못 열면 앱 정보 화면으로
             runCatching { activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) }
         }

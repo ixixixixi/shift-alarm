@@ -20,30 +20,46 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
-/** 알람 소리·진동을 내고 전체화면 알람을 띄운다. 30초가 지나면 스스로 멈춘다. */
+/**
+ * 알람 소리·진동을 내고 전체화면 알람을 띄운다. 30초가 지나면 스스로 멈춘다.
+ * 아무도 끄지 않고 멈췄으면 5분 뒤 다시 울린다 (최대 3번, 테스트 알람 제외).
+ */
 class RingService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
-    private val autoStop = Runnable { finishRinging() }
+    private enum class End { USER_STOP, USER_SNOOZE, TIMEOUT }
+
+    private val autoStop = Runnable { finishRinging(End.TIMEOUT) }
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var isTest = false
+    private var label = "알람"
+    private var timeText = ""
+    private var snoozeCount = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            finishRinging()
+            finishRinging(End.USER_STOP)
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_SNOOZE) {
+            finishRinging(End.USER_SNOOZE)
             return START_NOT_STICKY
         }
 
         isTest = intent?.getBooleanExtra(EXTRA_TEST, false) == true
-        val label = intent?.getStringExtra(EXTRA_LABEL) ?: "알람"
-        val timeText = intent?.getStringExtra(EXTRA_TIME).orEmpty()
+        label = intent?.getStringExtra(EXTRA_LABEL) ?: "알람"
+        timeText = intent?.getStringExtra(EXTRA_TIME).orEmpty()
+        snoozeCount = intent?.getIntExtra(Snooze.EXTRA_COUNT, 0) ?: 0
         val ringMs = intent?.getLongExtra(EXTRA_RING_MS, RING_MS)?.takeIf { it > 0 } ?: RING_MS
 
         isRinging = true
         endsAt = System.currentTimeMillis() + ringMs
+        currentIsTest = isTest
+        currentSnooze = snoozeCount
+        Snooze.dismiss(this)   // "곧 다시 울려요" 알림은 지금 울리니 지운다
 
         createChannel()
         startForeground(NOTIFICATION_ID, buildNotification(label, timeText, ringMs))
@@ -60,11 +76,22 @@ class RingService : Service() {
         return START_NOT_STICKY
     }
 
-    /** 소리·진동을 멈추고 알림을 지운 뒤 서비스를 끝낸다. */
-    private fun finishRinging() {
+    /** 소리·진동을 멈추고 알림을 지운 뒤 서비스를 끝낸다. 끝난 이유에 따라 다시 울림을 건다. */
+    private fun finishRinging(end: End) {
         handler.removeCallbacks(autoStop)
         stopSound()
         stopVibration()
+        val wasRinging = isRinging
+        when (end) {
+            End.USER_STOP -> Snooze.cancel(this)
+            End.USER_SNOOZE -> if (wasRinging && !isTest) {
+                Snooze.schedule(this, label, timeText, snoozeCount + 1, auto = false)
+            }
+            End.TIMEOUT -> if (!isTest && snoozeCount < Snooze.MAX_AUTO) {
+                // 아무도 끄지 않았다 = 못 듣고 자는 중일 수 있다 → 5분 뒤 다시
+                Snooze.schedule(this, label, timeText, snoozeCount + 1, auto = true)
+            }
+        }
         if (isTest) TestAlarm.onRingEnd(this)
         isTest = false
         isRinging = false
@@ -158,6 +185,17 @@ class RingService : Service() {
             .setContentIntent(fullScreen)
             .setFullScreenIntent(fullScreen, true)
             .addAction(0, "끄기", stopIntent)
+            .apply {
+                if (!isTest) {
+                    val snoozeIntent = PendingIntent.getService(
+                        this@RingService,
+                        1,
+                        Intent(this@RingService, RingService::class.java).setAction(ACTION_SNOOZE),
+                        PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    addAction(0, "5분 뒤 다시", snoozeIntent)
+                }
+            }
             .build()
     }
 
@@ -171,6 +209,7 @@ class RingService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.example.shiftalarm.STOP"
+        const val ACTION_SNOOZE = "com.example.shiftalarm.SNOOZE"
         const val EXTRA_LABEL = "label"
         const val EXTRA_TIME = "time"
         const val EXTRA_TEST = "test"
@@ -183,6 +222,9 @@ class RingService : Service() {
         @Volatile var isRinging = false
         /** 자동 종료 예정 시각 */
         @Volatile var endsAt = 0L
+        /** 지금 울리는 알람이 테스트인지, 몇 번째 다시 울림인지 (알람 화면 표시용) */
+        @Volatile var currentIsTest = false
+        @Volatile var currentSnooze = 0
 
         fun intentFor(
             context: Context,
@@ -201,7 +243,14 @@ class RingService : Service() {
             ContextCompat.startForegroundService(context, intentFor(context, label, timeText, test))
         }
 
-        /** 울림을 바로 멈춘다 (소리·진동·알림). */
+        /** 지금 울림을 멈추고 5분 뒤 다시 울리게 한다. */
+        fun snooze(context: Context) {
+            runCatching {
+                context.startService(Intent(context, RingService::class.java).setAction(ACTION_SNOOZE))
+            }
+        }
+
+        /** 울림을 바로 멈춘다 (소리·진동·알림). 남은 다시 울림도 취소한다. */
         fun stop(context: Context) {
             runCatching {
                 context.startService(Intent(context, RingService::class.java).setAction(ACTION_STOP))
