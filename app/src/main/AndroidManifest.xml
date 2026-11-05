@@ -39,10 +39,6 @@
             android:exported="false" />
 
         <activity
-            android:name=".LogActivity"
-            android:exported="false" />
-
-        <activity
             android:name=".CrashActivity"
             android:exported="false" />
 

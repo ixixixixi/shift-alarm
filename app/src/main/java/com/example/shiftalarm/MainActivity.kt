@@ -94,9 +94,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.menuSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
-        findViewById<View>(R.id.menuLog).setOnClickListener {
-            startActivity(Intent(this, LogActivity::class.java))
-        }
 
         ShiftSyncWorker.enqueuePeriodic(this)
     }
