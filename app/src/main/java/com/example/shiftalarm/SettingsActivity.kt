@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.ImageView
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -75,6 +77,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        loadCalendars()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
@@ -94,6 +97,73 @@ class SettingsActivity : AppCompatActivity() {
             imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(type)))
         }
         card.findViewById<TextView>(R.id.timeLabel).text = label
+    }
+
+    // ---------- 근무표 캘린더 ----------
+
+    /** 캘린더 목록과 각 캘린더에서 찾은 근무 일정 수를 읽어 고르기 목록을 만든다 */
+    private fun loadCalendars() {
+        val group = findViewById<RadioGroup>(R.id.calendarGroup)
+        val app = applicationContext
+        Thread {
+            val today = java.time.LocalDate.now()
+            val to = today.plusDays(ShiftSync.DAYS_AHEAD)
+            val calendars = ShiftCalendar.calendars(app)
+            val allCount = ShiftCalendar.readShifts(app, today, to, calendarId = null).size
+            val counts = calendars.associate { it.id to ShiftCalendar.readShifts(app, today, to, it.id).size }
+            val chosen = CalendarChoice.get(app)
+            runOnUiThread { buildCalendarList(group, calendars, counts, allCount, chosen) }
+        }.start()
+    }
+
+    private fun buildCalendarList(
+        group: RadioGroup,
+        calendars: List<CalendarInfo>,
+        counts: Map<Long, Int>,
+        allCount: Int,
+        chosen: Long?,
+    ) {
+        group.setOnCheckedChangeListener(null)
+        group.removeAllViews()
+        if (!ShiftCalendar.hasPermission(this)) {
+            group.addView(TextView(this).apply {
+                text = "캘린더 권한을 허용하면 목록이 나와요"
+                setTextColor(color(R.color.muted))
+            })
+            return
+        }
+
+        val idOf = mutableMapOf<Int, Long?>()
+        fun add(label: String, sub: String, calendarId: Long?) {
+            val button = RadioButton(this).apply {
+                id = View.generateViewId()
+                text = "$label\n$sub"
+                textSize = 15f
+                setTextColor(color(R.color.ink))
+                buttonTintList = ColorStateList.valueOf(color(R.color.brown))
+                minHeight = (52 * resources.displayMetrics.density).toInt()
+                setPadding(paddingLeft + 8, 12, paddingRight, 12)
+            }
+            idOf[button.id] = calendarId
+            group.addView(button)
+            if (calendarId == chosen) group.check(button.id)
+        }
+
+        add("모든 캘린더", "근무 일정 ${allCount}일", null)
+        // 근무 일정이 있는 캘린더를 위로
+        for (cal in calendars.sortedByDescending { counts[it.id] ?: 0 }) {
+            val n = counts[cal.id] ?: 0
+            add(cal.name, "${cal.source} · " + if (n > 0) "근무 일정 ${n}일" else "근무 일정 없음", cal.id)
+        }
+
+        group.setOnCheckedChangeListener { _, checkedId ->
+            if (checkedId !in idOf) return@setOnCheckedChangeListener
+            val picked = idOf[checkedId]
+            CalendarChoice.set(this, picked)
+            Toast.makeText(this, "근무표 캘린더를 바꿨어요. 알람을 다시 맞출게요", Toast.LENGTH_SHORT).show()
+            val app = applicationContext
+            Thread { runCatching { ShiftSync.sync(app) } }.start()
+        }
     }
 
     // ---------- 알람 시간 ----------

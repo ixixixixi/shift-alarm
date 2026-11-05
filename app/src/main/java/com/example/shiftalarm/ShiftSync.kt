@@ -15,6 +15,13 @@ object ShiftSync {
         // 권한이 없으면 달력을 읽을 수 없으므로 기존 알람을 건드리지 않는다.
         if (!ShiftCalendar.hasPermission(context)) return
 
+        // 고른 근무표 캘린더가 사라졌으면(계정 삭제 등) 모든 캘린더로 되돌린다.
+        // 그대로 두면 일정이 하나도 안 읽혀 알람이 전부 지워진다.
+        val chosen = CalendarChoice.get(context)
+        if (chosen != null && ShiftCalendar.calendars(context).none { it.id == chosen }) {
+            CalendarChoice.set(context, null)
+        }
+
         val today = LocalDate.now()
         val wanted = ShiftCalendar.readShifts(context, today, today.plusDays(DAYS_AHEAD))
         val stored = AlarmStore.all(context)
