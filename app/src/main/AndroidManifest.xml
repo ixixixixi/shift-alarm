@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
+        android:name=".ShiftAlarmApp"
         android:allowBackup="false"
         android:label="교대 알람"
         android:supportsRtl="true"
@@ -31,6 +32,10 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop" />
+
+        <activity
+            android:name=".CrashActivity"
+            android:exported="false" />
 
         <receiver
             android:name=".AlarmReceiver"

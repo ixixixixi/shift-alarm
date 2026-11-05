@@ -57,6 +57,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 지난번에 오류로 꺼졌으면 메인 화면을 그리기 전에 오류 화면부터 보여 준다
+        if (CrashLog.last(this) != null) {
+            startActivity(Intent(this, CrashActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_main)
 
         permText = findViewById(R.id.permText)
