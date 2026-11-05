@@ -192,6 +192,19 @@
                     android:layout_marginTop="4dp"
                     android:textColor="@color/on_brown_soft"
                     android:textSize="14sp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/skipButton"
+                    style="@style/Btn"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/btn_on_brown"
+                    android:fontFamily="@font/gowun_dodum"
+                    android:text="일찍 일어났어요 · 이번 알람 건너뛰기"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- 권한 상태 -->

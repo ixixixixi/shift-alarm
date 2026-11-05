@@ -60,8 +60,36 @@ object AlarmScheduler {
 
         // setAlarmClock: 시계 앱 알람과 같은 등급으로 취급되어 Doze 중에도 정시에 울린다.
         alarmManager(context).setAlarmClock(AlarmManager.AlarmClockInfo(trigger, showIntent), fire)
-        AlarmStore.put(context, StoredAlarm(date, shift.type, shift.title, time))
+        val stored = StoredAlarm(date, shift.type, shift.title, time)
+        AlarmStore.put(context, stored)
+        schedulePreview(context, stored)
         return true
+    }
+
+    private fun previewPendingIntent(context: Context, date: LocalDate, type: ShiftType, flags: Int): PendingIntent? =
+        PendingIntent.getBroadcast(
+            context,
+            requestCode(date, type) + 5,   // 알람 requestCode(끝자리 0~2)와 겹치지 않게
+            Intent(context, PreviewReceiver::class.java)
+                .setAction(PreviewReceiver.ACTION_PREVIEW)
+                .putExtra(PreviewReceiver.EXTRA_DATE, date.toString()),
+            flags,
+        )
+
+    /** 알람 1시간 전에 "곧 울릴 알람" 알림을 띄우도록 예약한다. 이미 1시간 안이면 바로 띄운다. */
+    private fun schedulePreview(context: Context, alarm: StoredAlarm) {
+        val at = alarm.triggerMillis - PreviewNotifier.PREVIEW_MS
+        if (at <= System.currentTimeMillis()) {
+            PreviewNotifier.show(context, alarm)
+            return
+        }
+        val pi = previewPendingIntent(
+            context, alarm.date, alarm.type,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        val am = alarmManager(context)
+        runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
+            .onFailure { runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } }
     }
 
     /** 이 날짜·종류의 알람이 AlarmManager에 실제로 걸려 있는지 확인한다. */
@@ -80,6 +108,14 @@ object AlarmScheduler {
             alarmManager(context).cancel(pi)
             pi.cancel()
         }
+        previewPendingIntent(
+            context, date, type,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        )?.let { pi ->
+            alarmManager(context).cancel(pi)
+            pi.cancel()
+        }
+        PreviewNotifier.dismiss(context, date)
         AlarmStore.remove(context, date)
     }
 }

@@ -50,6 +50,14 @@
             android:exported="false" />
 
         <receiver
+            android:name=".PreviewReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".SkipReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>

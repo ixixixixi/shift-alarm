@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 갈색 카드 위에 놓는 버튼 -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape><solid android:color="@color/brown_dark" /><stroke android:width="1.5dp" android:color="@color/on_brown_soft" /><corners android:radius="16dp" /></shape>
+    </item>
+    <item>
+        <shape><solid android:color="@color/brown_chip" /><stroke android:width="1.5dp" android:color="@color/on_brown_soft" /><corners android:radius="16dp" /></shape>
+    </item>
+</selector>

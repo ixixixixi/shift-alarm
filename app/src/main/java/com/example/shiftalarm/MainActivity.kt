@@ -43,11 +43,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var nextTimeText: TextView
     private lateinit var nextSubText: TextView
     private lateinit var fixButton: View
+    private lateinit var skipButton: TextView
     private lateinit var emptyText: TextView
     private lateinit var alarmList: RecyclerView
     private val listAdapter = AlarmListAdapter()
 
-    private var next: StoredAlarm? = null
+    /** 다음 근무 알람 (건너뛴 날 포함) */
+    private var next: AlarmRow? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -72,6 +74,7 @@ class MainActivity : AppCompatActivity() {
         nextTimeText = findViewById(R.id.nextTimeText)
         nextSubText = findViewById(R.id.nextSubText)
         fixButton = findViewById(R.id.fixButton)
+        skipButton = findViewById(R.id.skipButton)
         emptyText = findViewById(R.id.emptyText)
         alarmList = findViewById(R.id.alarmList)
 
@@ -87,6 +90,7 @@ class MainActivity : AppCompatActivity() {
             if (!Perms.calendar(this) || !Perms.notifications(this)) requestPermissions()
             else Perms.openNextSetting(this)
         }
+        skipButton.setOnClickListener { toggleSkip() }
         findViewById<View>(R.id.menuSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -123,10 +127,28 @@ class MainActivity : AppCompatActivity() {
 
     private class Snapshot(
         val rows: List<AlarmRow>,
-        val next: StoredAlarm?,
         val storedCount: Int,
         val registeredCount: Int,
     )
+
+    /** 다음 알람 건너뛰기 / 다시 켜기 */
+    private fun toggleSkip() {
+        val row = next ?: return
+        val app = applicationContext
+        val undo = row.skipped
+        Thread {
+            if (undo) AlarmSkip.unskip(app, row.date) else AlarmSkip.skip(app, row.date)
+            val snapshot = loadSnapshot(app)
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (undo) "${row.date.md()} 알람을 다시 켰어요" else "${row.date.md()} 알람만 건너뛰어요. 다음 근무 알람은 그대로예요",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                render(snapshot)
+            }
+        }.start()
+    }
 
     /** 백그라운드에서 동기화한 뒤 결과를 그린다. */
     private fun syncAndRefresh() {
@@ -151,6 +173,7 @@ class MainActivity : AppCompatActivity() {
         val now = System.currentTimeMillis()
         val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(ShiftSync.DAYS_AHEAD))
         val stored = AlarmStore.all(app)
+        val skipped = SkipStore.all(app)
 
         val rows = wanted.toSortedMap().map { (date, shift) ->
             if (shift.type == ShiftType.OFF) {
@@ -160,22 +183,21 @@ class MainActivity : AppCompatActivity() {
                 val time = stored[date]?.takeIf { it.type == shift.type }?.time
                     ?: AlarmSettings.timeOf(app, shift.type)
                 val registered = AlarmScheduler.isRegistered(app, date, shift.type)
-                val passed = time != null && AlarmScheduler.triggerMillis(date, time) <= now
-                AlarmRow(date, shift.type, shift.title, time?.hm(), registered, passed)
+                val trigger = time?.let { AlarmScheduler.triggerMillis(date, it) }
+                val passed = trigger != null && trigger <= now
+                AlarmRow(date, shift.type, shift.title, time?.hm(), registered, passed, date in skipped, trigger)
             }
         }
 
-        val next = stored.values
-            .filter { it.triggerMillis > now }
-            .minByOrNull { it.triggerMillis }
         val registeredCount = stored.values.count {
             AlarmScheduler.isRegistered(app, it.date, it.type)
         }
-        return Snapshot(rows, next, stored.size, registeredCount)
+        return Snapshot(rows, stored.size, registeredCount)
     }
 
     private fun render(s: Snapshot) {
-        next = s.next
+        // 다음 근무 알람: 지나지 않은 첫 DAY/NIGHT (건너뛴 날도 보여 줘서 다시 켤 수 있게)
+        next = s.rows.firstOrNull { it.type != ShiftType.OFF && !it.passed && it.triggerMillis != null }
 
         // 인사: 다가오는 첫 근무
         val upcoming = s.rows.firstOrNull { it.type != ShiftType.OFF && !it.passed }
@@ -192,17 +214,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 다음 알람
-        val n = s.next
+        val n = next
         if (n == null) {
             nextDateText.text = "예약된 알람이 없어요"
             nextTimeText.text = "--:--"
+            skipButton.visibility = View.GONE
         } else {
             nextDateText.text = "${n.date.md()} (${n.date.dowKo()}) ${n.title}"
-            nextTimeText.text = n.time.hm()
+            nextTimeText.text = n.timeText.orEmpty()
+            nextTimeText.alpha = if (n.skipped) 0.45f else 1f
+            skipButton.visibility = View.VISIBLE
+            skipButton.text = if (n.skipped) "건너뛰기 취소 · 알람 다시 켜기" else "일찍 일어났어요 · 이번 알람 건너뛰기"
         }
 
         // 시스템 등록 상태
         val (ok, label) = when {
+            n != null && n.skipped -> false to "이번 알람 건너뜀"
             s.storedCount == 0 -> false to "등록된 알람 없음"
             s.registeredCount == s.storedCount -> true to "시스템 등록 완료"
             s.registeredCount == 0 -> false to "등록 안 됨"
@@ -222,7 +249,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLive() {
         // 다음 알람까지 남은 시간
-        nextSubText.text = next?.let { remainingText(it.triggerMillis) }
+        nextSubText.text = next?.let { row ->
+            if (row.skipped) "이 날은 울리지 않아요. 다음 근무 알람은 그대로예요"
+            else row.triggerMillis?.let { remainingText(it) }
+        }
             ?: "캘린더에 DAY / NIGHT 일정이 있는지 확인해 주세요"
 
         // 권한 상태 칩

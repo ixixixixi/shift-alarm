@@ -37,6 +37,11 @@ object ShiftSync {
                 if (!SyncLog.hasEntry(context, date)) SyncLog.add(context, date, "${shift.title} → 알람 없음")
                 continue
             }
+            // 사용자가 건너뛰기한 날은 알람을 걸지 않는다 (남아 있으면 지운다)
+            if (SkipStore.isSkipped(context, date)) {
+                stored[date]?.let { AlarmScheduler.cancel(context, date, it.type) }
+                continue
+            }
             val time = AlarmSettings.timeOf(context, shift.type) ?: continue
             val alarm = stored[date]
             if (alarm != null && alarm.type == shift.type && alarm.time == time) {

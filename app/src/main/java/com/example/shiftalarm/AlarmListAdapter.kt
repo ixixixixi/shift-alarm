@@ -18,6 +18,8 @@ data class AlarmRow(
     val timeText: String?,    // OFF면 null
     val registered: Boolean,  // AlarmManager에 실제로 걸려 있는지
     val passed: Boolean,      // 오늘 이미 지난 시각인지
+    val skipped: Boolean = false,  // 사용자가 건너뛰기한 날
+    val triggerMillis: Long? = null,
 )
 
 /** 11/06 금 */
@@ -82,6 +84,7 @@ class AlarmListAdapter : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
         val (time, timeColor, state, stateColor) = when {
             row.type == ShiftType.OFF -> Quad("휴무", R.color.muted, "알람 없음", R.color.muted)
             row.passed -> Quad(row.timeText.orEmpty(), R.color.muted, "지난 시각", R.color.muted)
+            row.skipped -> Quad(row.timeText.orEmpty(), R.color.muted, "건너뜀", R.color.warn_fg)
             row.registered -> Quad(row.timeText.orEmpty(), R.color.ink, "등록됨", R.color.ok_fg)
             else -> Quad(row.timeText.orEmpty(), R.color.ink, "등록 안 됨", R.color.bad_fg)
         }

@@ -21,8 +21,12 @@ class AlarmReceiver : BroadcastReceiver() {
 
         val scheduledAt = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
 
-        // 울린 알람은 등록 목록에서 뺀다
+        // 울린 알람은 등록 목록에서 빼고, 미리 알림도 지운다
         AlarmStore.remove(context, date)
+        PreviewNotifier.dismiss(context, date)
+
+        // 건너뛰기한 날이면 울리지 않는다
+        if (SkipStore.isSkipped(context, date)) return
 
         // 예정 시각보다 5분 넘게 늦게 도착했으면 울리지 않는다 (폰이 꺼져 있었던 경우 등)
         if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
