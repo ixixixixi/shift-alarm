@@ -86,7 +86,8 @@ class MainActivity : AppCompatActivity() {
 
         alarmList.layoutManager = LinearLayoutManager(this)
         alarmList.adapter = listAdapter
-        alarmList.isNestedScrollingEnabled = false
+        // 목록은 정해진 높이 안에서 따로 스크롤된다 (약 5줄). 화면 전체가 길게 늘어나지 않게.
+        alarmList.isNestedScrollingEnabled = true
 
         findViewById<View>(R.id.syncButton).setOnClickListener {
             Toast.makeText(this, "동기화할게요", Toast.LENGTH_SHORT).show()
@@ -243,6 +244,11 @@ class MainActivity : AppCompatActivity() {
 
         // 예약 알람 목록
         listAdapter.submit(s.rows)
+        // 5줄 이하면 내용만큼, 그보다 많으면 360dp 안에서 스크롤
+        val maxPx = (360 * resources.displayMetrics.density).toInt()
+        alarmList.layoutParams = alarmList.layoutParams.apply {
+            height = if (s.rows.size > 5) maxPx else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+        }
         emptyText.visibility = if (s.rows.isEmpty()) View.VISIBLE else View.GONE
         emptyText.text = if (Perms.calendar(this)) "캘린더에서 근무 일정을 찾지 못했어요"
         else "캘린더 권한을 허용하면 근무 일정을 읽어 와요"

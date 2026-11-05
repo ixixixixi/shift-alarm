@@ -312,7 +312,12 @@
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/alarmList"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="360dp"
+                    android:fadeScrollbars="false"
+                    android:overScrollMode="ifContentScrolls"
+                    android:scrollbarStyle="outsideOverlay"
+                    android:scrollbarThumbVertical="@drawable/scroll_thumb"
+                    android:scrollbars="vertical" />
             </LinearLayout>
 
             <!-- 메뉴 -->
