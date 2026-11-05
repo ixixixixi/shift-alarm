@@ -2,7 +2,11 @@ name: Build APK
 
 on:
   push:
+    branches-ignore: [apk]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -36,3 +40,19 @@ jobs:
         with:
           name: shift-alarm-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # 완성된 APK를 apk 브랜치에 올린다 (git으로 바로 받아 갈 수 있게).
+      # 매번 커밋 하나로 덮어써서 저장소에 옛 APK가 쌓이지 않게 한다.
+      - name: Publish APK to apk branch
+        run: |
+          set -e
+          mkdir -p /tmp/apkout
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/apkout/shift-alarm.apk
+          echo "branch=${GITHUB_REF_NAME} commit=${GITHUB_SHA} run=${GITHUB_RUN_NUMBER}" > /tmp/apkout/BUILD.txt
+          cd /tmp/apkout
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "APK ${GITHUB_REF_NAME} ${GITHUB_SHA::7} (run ${GITHUB_RUN_NUMBER})"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk
