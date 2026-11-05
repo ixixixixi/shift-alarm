@@ -260,7 +260,7 @@ class MainActivity : AppCompatActivity() {
         fixButton.visibility = if (Perms.allGood(this)) View.GONE else View.VISIBLE
     }
 
-    /** "내일 · 5시간 12분 뒤에 울려요" */
+    /** "내일 · 5시간 12분 30초 뒤 울려요" */
     private fun remainingText(trigger: Long): String {
         val left = trigger - System.currentTimeMillis()
         if (left <= 0) return "곧 울려요"
@@ -272,13 +272,17 @@ class MainActivity : AppCompatActivity() {
             2L -> "모레"
             else -> "${days}일 뒤"
         }
-        val totalMin = left / 60_000
-        val h = totalMin / 60
-        val m = totalMin % 60
+        // 초 단위까지 보여 준다 (화면은 1초마다 새로 그린다)
+        val totalSec = (left + 999) / 1000
+        val d = totalSec / 86_400
+        val h = totalSec % 86_400 / 3_600
+        val m = totalSec % 3_600 / 60
+        val sec = totalSec % 60
         val until = when {
-            h >= 24 -> "${h / 24}일 ${h % 24}시간 뒤"
-            h > 0 -> "${h}시간 ${m}분 뒤"
-            else -> "${maxOf(1, m)}분 뒤"
+            d > 0 -> "${d}일 ${h}시간 ${m}분 ${sec}초 뒤"
+            h > 0 -> "${h}시간 ${m}분 ${sec}초 뒤"
+            m > 0 -> "${m}분 ${sec}초 뒤"
+            else -> "${sec}초 뒤"
         }
         return "$dayWord · $until 울려요"
     }
