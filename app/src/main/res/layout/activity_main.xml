@@ -103,7 +103,7 @@
                 android:paddingTop="14dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="14dp"
-                android:text="근무표 캘린더의 DAY · NIGHT · OFF (주간 · 야간 · 휴일) 일정을 하루 한 번 읽어서 알람을 알아서 맞춰요. 앞으로 30일까지 확인합니다. 캘린더는 알람 설정에서 고를 수 있어요."
+                android:text="캘린더의 DAY · NIGHT · OFF (주간 · 야간 · 휴일) 일정을 하루 한 번 읽어서 알람을 알아서 맞춰요. 앞으로 30일까지 확인합니다."
                 android:textColor="@color/ink_soft"
                 android:textSize="14sp" />
 

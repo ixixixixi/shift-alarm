@@ -26,39 +26,6 @@
             android:paddingBottom="32dp"
             android:showDividers="middle">
 
-            <!-- 근무표 캘린더 고르기 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <TextView
-                    style="@style/Jua"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="근무표 캘린더"
-                    android:textSize="20sp" />
-
-                <TextView
-                    style="@style/Muted"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:lineSpacingMultiplier="1.2"
-                    android:text="근무 일정이 들어 있는 캘린더를 골라 주세요. 같은 근무표가 두 곳에 있으면 하나만 고르는 게 좋아요."
-                    android:textSize="13sp" />
-
-                <RadioGroup
-                    android:id="@+id/calendarGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
-            </LinearLayout>
-
             <include
                 android:id="@+id/dayCard"
                 layout="@layout/view_time_card" />
