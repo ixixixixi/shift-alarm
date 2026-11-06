@@ -77,7 +77,7 @@ enum class ShiftType(val rank: Int) {
 }
 
 /** 하루치 근무: 종류와 캘린더 제목 원문(예: "DAY 대근"). */
-data class DayShift(val type: ShiftType, val title: String)
+data class DayShift(val type: ShiftType, val title: String, val recurring: Boolean = false)
 
 /** 05:30 형식 */
 fun LocalTime.hm(): String = String.format("%02d:%02d", hour, minute)

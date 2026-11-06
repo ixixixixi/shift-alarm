@@ -18,6 +18,7 @@ object ShiftCalendar {
         CalendarContract.Instances.BEGIN,
         CalendarContract.Instances.END,
         CalendarContract.Instances.ALL_DAY,
+        CalendarContract.Instances.RRULE,   // 반복 일정이면 값이 있다
     )
 
     fun hasPermission(context: Context): Boolean =
@@ -26,7 +27,7 @@ object ShiftCalendar {
 
     /**
      * from ~ to 기간의 날짜별 근무 (종류 + 제목 원문).
-     * 같은 날 일정이 여러 개면 휴가 > DAY > NIGHT > OFF 순으로 하나를 고른다.
+     * 같은 날 일정이 여러 개면 휴가 > 한 번짜리 일정 > 반복 일정, 그 안에서 DAY > NIGHT > OFF 순으로 하나를 고른다.
      */
     fun readShifts(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, DayShift> {
         if (!hasPermission(context)) return emptyMap()
@@ -44,6 +45,7 @@ object ShiftCalendar {
                 val beginMillis = c.getLong(1)
                 val endMillis = c.getLong(2)
                 val allDay = c.getInt(3) == 1
+                val recurring = !c.getString(4).isNullOrBlank()
 
                 // 종일 일정은 UTC 자정으로 저장되어 있으므로 UTC 기준으로 날짜를 읽어야 하루 밀리지 않는다.
                 val firstDate = Instant.ofEpochMilli(beginMillis)
@@ -64,7 +66,7 @@ object ShiftCalendar {
                 var date = if (firstDate.isBefore(from)) from else firstDate
                 val last = if (lastDate.isAfter(to)) to else lastDate
                 while (!date.isAfter(last)) {
-                    result.merge(date, DayShift(type, title)) { old, new ->
+                    result.merge(date, DayShift(type, title, recurring)) { old, new ->
                         if (priority(new) > priority(old)) new else old
                     }
                     date = date.plusDays(1)
@@ -75,14 +77,20 @@ object ShiftCalendar {
     }
 
     /**
-     * 같은 날 일정끼리의 우선순위: 휴가 > DAY > NIGHT > OFF.
-     * 쉬는 날(반복 OFF 일정)에 DAY나 NIGHT를 적어 두면 "대근"을 안 써도 그 근무 알람을 건다.
-     * 근무일 알람을 끄려면 "휴가" 일정을 넣거나, 앱·위젯에서 그날만 끈다.
+     * 같은 날 일정끼리의 우선순위.
+     * 1. 휴가가 있으면 무조건 쉬는 날
+     * 2. 따로 추가한 한 번짜리 일정이 반복 일정(기본 근무표)보다 우선
+     *    - 반복 OFF 날에 DAY만 적으면 → DAY 알람 ("대근" 안 써도 됨)
+     *    - 반복 DAY/NIGHT 날에 OFF만 적으면 → 알람 없음 ("휴가" 안 써도 됨)
+     * 3. 같은 종류끼리는 DAY > NIGHT > OFF
      */
-    private fun priority(shift: DayShift): Int = when {
-        "휴가" in shift.title -> 100
-        shift.type == ShiftType.DAY -> 20
-        shift.type == ShiftType.NIGHT -> 10
-        else -> 0   // OFF
+    private fun priority(shift: DayShift): Int {
+        if ("휴가" in shift.title) return 1000
+        val base = if (shift.recurring) 0 else 100
+        return base + when (shift.type) {
+            ShiftType.DAY -> 20
+            ShiftType.NIGHT -> 10
+            ShiftType.OFF -> 0
+        }
     }
 }
