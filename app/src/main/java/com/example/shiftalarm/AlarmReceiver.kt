@@ -24,6 +24,7 @@ class AlarmReceiver : BroadcastReceiver() {
         // 울린 알람은 등록 목록에서 빼고, 미리 알림도 지운다
         AlarmStore.remove(context, date)
         PreviewNotifier.dismiss(context, date)
+        ShiftWidget.updateAll(context)
 
         // 건너뛰기한 날이면 울리지 않는다
         if (SkipStore.isSkipped(context, date)) return

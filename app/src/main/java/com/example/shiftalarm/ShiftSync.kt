@@ -11,6 +11,14 @@ object ShiftSync {
     // 잠금이 없으면 서로 "아직 등록 안 됨"으로 보고 같은 알람을 중복 등록한다.
     @Synchronized
     fun sync(context: Context) {
+        try {
+            syncInner(context)
+        } finally {
+            ShiftWidget.updateAll(context)   // 홈 화면 위젯도 같이 갱신
+        }
+    }
+
+    private fun syncInner(context: Context) {
         SyncLog.prune(context)   // 지난 날짜 기록 지우기
         // 권한이 없으면 달력을 읽을 수 없으므로 기존 알람을 건드리지 않는다.
         if (!ShiftCalendar.hasPermission(context)) return

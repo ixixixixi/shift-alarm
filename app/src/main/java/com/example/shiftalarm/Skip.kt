@@ -46,6 +46,7 @@ object AlarmSkip {
         if (alarm != null) AlarmScheduler.cancel(context, date, alarm.type)
         PreviewNotifier.dismiss(context, date)
         SyncLog.add(context, date, "${alarm?.title ?: "근무"} → 이번 알람 건너뜀")
+        ShiftWidget.updateAll(context)
     }
 
     /** 건너뛰기를 취소하고 알람을 다시 건다. 백그라운드 스레드에서 부른다. */

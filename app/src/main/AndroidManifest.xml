@@ -64,6 +64,19 @@
             android:name=".SnoozeCancelReceiver"
             android:exported="false" />
 
+        <!-- 홈 화면 위젯 -->
+        <receiver
+            android:name=".ShiftWidget"
+            android:exported="true"
+            android:label="다음 알람">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_alarms_info" />
+        </receiver>
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
