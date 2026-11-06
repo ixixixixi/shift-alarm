@@ -39,7 +39,13 @@ class AlarmReceiver : BroadcastReceiver() {
         val current = ShiftCalendar.readShifts(context, date, date)[date] ?: return
         if (current.type != type) return
 
-        RingService.start(context, label = current.title, timeText = scheduledAt.clock(), test = false)
+        RingService.start(
+            context,
+            label = current.title,
+            timeText = scheduledAt.clock(),
+            test = false,
+            sound = AlarmSettings.soundOf(context, type),
+        )
     }
 
     companion object {

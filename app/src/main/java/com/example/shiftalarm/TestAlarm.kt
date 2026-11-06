@@ -58,7 +58,10 @@ object TestAlarm {
         val fire = PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,
-            RingService.intentFor(context, label, "", test = true, ringMs = ringMs),
+            RingService.intentFor(
+                context, label, "", test = true, ringMs = ringMs,
+                sound = AlarmSettings.soundOf(context, ShiftType.DAY),
+            ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val show = PendingIntent.getActivity(

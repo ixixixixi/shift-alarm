@@ -182,6 +182,47 @@
                 android:layout_height="wrap_content"
                 android:text="저장하면 이미 등록된 알람도 새 시간으로 바로 바뀌어요."
                 android:textSize="13sp" />
+
+            <!-- 알람음 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="8dp">
+
+                <TextView
+                    style="@style/Jua"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="알람음"
+                    android:textSize="20sp" />
+
+                <TextView
+                    style="@style/Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="고르면 바로 적용돼요. 고른 파일을 지우면 기본 알람음으로 울려요."
+                    android:textSize="12sp" />
+
+                <include
+                    android:id="@+id/daySound"
+                    layout="@layout/view_sound_row" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/line_soft" />
+
+                <include
+                    android:id="@+id/nightSound"
+                    layout="@layout/view_sound_row" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

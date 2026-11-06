@@ -36,6 +36,7 @@ class RingService : Service() {
     private var label = "알람"
     private var timeText = ""
     private var snoozeCount = 0
+    private var sound = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,6 +54,7 @@ class RingService : Service() {
         label = intent?.getStringExtra(EXTRA_LABEL) ?: "알람"
         timeText = intent?.getStringExtra(EXTRA_TIME).orEmpty()
         snoozeCount = intent?.getIntExtra(Snooze.EXTRA_COUNT, 0) ?: 0
+        sound = intent?.getStringExtra(EXTRA_SOUND).orEmpty()
         val ringMs = intent?.getLongExtra(EXTRA_RING_MS, RING_MS)?.takeIf { it > 0 } ?: RING_MS
 
         isRinging = true
@@ -85,11 +87,11 @@ class RingService : Service() {
         when (end) {
             End.USER_STOP -> Snooze.cancel(this)
             End.USER_SNOOZE -> if (wasRinging && !isTest) {
-                Snooze.schedule(this, label, timeText, snoozeCount + 1, auto = false)
+                Snooze.schedule(this, label, timeText, sound, snoozeCount + 1, auto = false)
             }
             End.TIMEOUT -> if (!isTest && snoozeCount < Snooze.MAX_AUTO) {
                 // 아무도 끄지 않았다 = 못 듣고 자는 중일 수 있다 → 5분 뒤 다시
-                Snooze.schedule(this, label, timeText, snoozeCount + 1, auto = true)
+                Snooze.schedule(this, label, timeText, sound, snoozeCount + 1, auto = true)
             }
         }
         if (isTest) TestAlarm.onRingEnd(this)
@@ -99,24 +101,29 @@ class RingService : Service() {
         stopSelf()
     }
 
+    /** 고른 알람음으로 울린다. 파일이 지워졌거나 열리지 않으면 휴대폰 기본 알람음으로 울린다. */
     private fun startSound() {
         stopSound()
-        runCatching {
-            player = MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                setDataSource(
-                    this@RingService,
-                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                )
-                isLooping = true
-                prepare()
-                start()
-            }
+        val chosen = sound.takeIf { it.isNotBlank() }?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
+        val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        for (uri in listOfNotNull(chosen, fallback)) {
+            val ok = runCatching {
+                player = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    setDataSource(this@RingService, uri)
+                    isLooping = true
+                    prepare()
+                    start()
+                }
+            }.isSuccess
+            if (ok) return
+            stopSound()
         }
     }
 
@@ -214,6 +221,7 @@ class RingService : Service() {
         const val EXTRA_TIME = "time"
         const val EXTRA_TEST = "test"
         const val EXTRA_RING_MS = "ringMs"
+        const val EXTRA_SOUND = "sound"
         const val RING_MS = 30_000L            // 자동 종료까지 30초
         private const val CHANNEL_ID = "shift_alarm_v2"  // 소리 없는 채널 (기존 채널 설정은 바꿀 수 없어 새 ID)
         private const val NOTIFICATION_ID = 1001
@@ -232,15 +240,17 @@ class RingService : Service() {
             timeText: String,
             test: Boolean,
             ringMs: Long = RING_MS,
+            sound: String = "",
         ): Intent =
             Intent(context, RingService::class.java)
+                .putExtra(EXTRA_SOUND, sound)
                 .putExtra(EXTRA_LABEL, label)
                 .putExtra(EXTRA_TIME, timeText)
                 .putExtra(EXTRA_TEST, test)
                 .putExtra(EXTRA_RING_MS, ringMs)
 
-        fun start(context: Context, label: String, timeText: String, test: Boolean) {
-            ContextCompat.startForegroundService(context, intentFor(context, label, timeText, test))
+        fun start(context: Context, label: String, timeText: String, test: Boolean, sound: String = "") {
+            ContextCompat.startForegroundService(context, intentFor(context, label, timeText, test, sound = sound))
         }
 
         /** 지금 울림을 멈추고 5분 뒤 다시 울리게 한다. */

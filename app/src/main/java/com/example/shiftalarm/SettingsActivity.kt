@@ -1,6 +1,12 @@
 package com.example.shiftalarm
 
+import android.app.Activity
+import android.content.Intent
 import android.content.res.ColorStateList
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -46,6 +52,7 @@ class SettingsActivity : AppCompatActivity() {
         renderTimes()
 
         setupSwitches()
+        setupSounds()
 
         dayCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickTime(isDay = true) }
         nightCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickTime(isDay = false) }
@@ -63,6 +70,92 @@ class SettingsActivity : AppCompatActivity() {
             imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(type)))
         }
         card.findViewById<TextView>(R.id.timeLabel).text = label
+    }
+
+    // ---------- 알람음 ----------
+
+    /** 지금 고르고 있는 알람음이 DAY인지 NIGHT인지 */
+    private var soundTarget = ShiftType.DAY
+
+    // 휴대폰 기본 알람음 목록 (미리 들어 보고 고르는 시스템 화면)
+    private val ringtoneLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            @Suppress("DEPRECATION")
+            val uri = result.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            // "기본값"을 고르면 null → 빈 값(휴대폰 기본 알람음)으로 저장
+            AlarmSettings.setSound(this, soundTarget, uri?.toString().orEmpty())
+            renderSounds()
+            Toast.makeText(this, "알람음을 바꿨어요", Toast.LENGTH_SHORT).show()
+        }
+
+    // 휴대폰에 저장된 음악 파일
+    private val fileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            // 앱을 다시 켜도 이 파일을 읽을 수 있게 권한을 계속 유지
+            runCatching {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            AlarmSettings.setSound(this, soundTarget, uri.toString())
+            renderSounds()
+            Toast.makeText(this, "알람음을 바꿨어요", Toast.LENGTH_SHORT).show()
+        }
+
+    private fun setupSounds() {
+        for ((rowId, type) in listOf(R.id.daySound to ShiftType.DAY, R.id.nightSound to ShiftType.NIGHT)) {
+            val row = findViewById<View>(rowId)
+            row.findViewById<View>(R.id.soundTile).backgroundTintList =
+                ColorStateList.valueOf(color(ShiftLook.tint(type)))
+            row.findViewById<ImageView>(R.id.soundIcon).apply {
+                setImageResource(ShiftLook.icon(type))
+                imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(type)))
+            }
+            row.findViewById<TextView>(R.id.soundLabel).text =
+                if (type == ShiftType.DAY) "DAY 알람음" else "NIGHT 알람음"
+            row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
+            row.findViewById<View>(R.id.soundFile).setOnClickListener {
+                soundTarget = type
+                runCatching { fileLauncher.launch(arrayOf("audio/*")) }
+                    .onFailure { Toast.makeText(this, "파일을 고를 수 있는 앱이 없어요", Toast.LENGTH_SHORT).show() }
+            }
+        }
+        renderSounds()
+    }
+
+    private fun pickSystemSound(type: ShiftType) {
+        soundTarget = type
+        val current = AlarmSettings.soundOf(this, type).takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, if (type == ShiftType.DAY) "DAY 알람음" else "NIGHT 알람음")
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)   // 무음은 고를 수 없게
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
+        runCatching { ringtoneLauncher.launch(intent) }
+            .onFailure { Toast.makeText(this, "알람음 목록을 열 수 없어요", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun renderSounds() {
+        for ((rowId, type) in listOf(R.id.daySound to ShiftType.DAY, R.id.nightSound to ShiftType.NIGHT)) {
+            findViewById<View>(rowId).findViewById<TextView>(R.id.soundName).text = soundName(type)
+        }
+    }
+
+    /** 알람음 이름: 파일이면 파일 이름, 기본 알람음이면 그 소리 이름 */
+    private fun soundName(type: ShiftType): String {
+        val raw = AlarmSettings.soundOf(this, type)
+        if (raw.isBlank()) return "휴대폰 기본 알람음"
+        val uri = Uri.parse(raw)
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0)?.let { name -> if (name.isNotBlank()) return name }
+            }
+        }
+        runCatching { RingtoneManager.getRingtone(this, uri)?.getTitle(this) }.getOrNull()
+            ?.let { if (it.isNotBlank()) return it }
+        return "고른 소리 (찾을 수 없으면 기본 알람음)"
     }
 
     // ---------- 알람 켜기 / 끄기 ----------

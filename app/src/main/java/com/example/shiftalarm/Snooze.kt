@@ -21,16 +21,16 @@ object Snooze {
     private const val NOTIFICATION_ID = 3001
     private const val CHANNEL_ID = "shift_snooze"
 
-    private fun ringIntent(context: Context, label: String, timeText: String, count: Int): Intent =
-        RingService.intentFor(context, label, timeText, test = false).putExtra(EXTRA_COUNT, count)
+    private fun ringIntent(context: Context, label: String, timeText: String, sound: String, count: Int): Intent =
+        RingService.intentFor(context, label, timeText, test = false, sound = sound).putExtra(EXTRA_COUNT, count)
 
     /** count: 이번이 몇 번째 다시 울림인지 (1부터) */
-    fun schedule(context: Context, label: String, timeText: String, count: Int, auto: Boolean) {
+    fun schedule(context: Context, label: String, timeText: String, sound: String, count: Int, auto: Boolean) {
         val trigger = System.currentTimeMillis() + INTERVAL_MS
         val fire = PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,
-            ringIntent(context, label, timeText, count),
+            ringIntent(context, label, timeText, sound, count),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val show = PendingIntent.getActivity(
@@ -49,7 +49,7 @@ object Snooze {
         PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,
-            ringIntent(context, "", "", 0),
+            ringIntent(context, "", "", "", 0),
             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )?.let { pi ->
             context.getSystemService(AlarmManager::class.java).cancel(pi)
