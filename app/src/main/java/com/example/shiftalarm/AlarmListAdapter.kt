@@ -20,6 +20,7 @@ data class AlarmRow(
     val passed: Boolean,      // 오늘 이미 지난 시각인지
     val skipped: Boolean = false,  // 사용자가 건너뛰기한 날
     val triggerMillis: Long? = null,
+    val disabled: Boolean = false,  // 알람 설정에서 이 종류(DAY/NIGHT)를 껐다
 )
 
 /** 11/06 금 */
@@ -87,19 +88,20 @@ class AlarmListAdapter(
         val (time, timeColor, state, stateColor) = when {
             row.type == ShiftType.OFF -> Quad("휴무", R.color.muted, "알람 없음", R.color.muted)
             row.passed -> Quad(row.timeText.orEmpty(), R.color.muted, "지난 시각", R.color.muted)
+            row.disabled -> Quad(row.timeText.orEmpty(), R.color.muted, "설정에서 꺼짐", R.color.muted)
             row.skipped -> Quad(row.timeText.orEmpty(), R.color.muted, "꺼짐", R.color.warn_fg)
             row.registered -> Quad(row.timeText.orEmpty(), R.color.ink, "등록됨", R.color.ok_fg)
             else -> Quad(row.timeText.orEmpty(), R.color.ink, "등록 안 됨", R.color.bad_fg)
         }
         // 상태 글자 뒤 바탕색 (눌러 볼 수 있는 칸으로 보이게)
         val stateBg = when {
-            row.type == ShiftType.OFF || row.passed -> android.R.color.transparent
+            row.type == ShiftType.OFF || row.passed || row.disabled -> android.R.color.transparent
             row.skipped -> R.color.warn_bg
             row.registered -> R.color.ok_bg
             else -> R.color.bad_bg
         }
         holder.state.backgroundTintList = ColorStateList.valueOf(color(stateBg))
-        val tappable = row.type != ShiftType.OFF && !row.passed
+        val tappable = row.type != ShiftType.OFF && !row.passed && !row.disabled
         holder.right.isClickable = tappable
         holder.right.isFocusable = tappable
         holder.right.setOnClickListener(if (tappable) View.OnClickListener { onToggle(row) } else null)

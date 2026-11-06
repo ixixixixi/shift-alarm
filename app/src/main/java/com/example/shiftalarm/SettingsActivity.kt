@@ -10,6 +10,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.time.LocalTime
@@ -44,6 +45,8 @@ class SettingsActivity : AppCompatActivity() {
         draftNight = AlarmSettings.nightTime(this)
         renderTimes()
 
+        setupSwitches()
+
         dayCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickTime(isDay = true) }
         nightCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickTime(isDay = false) }
         findViewById<View>(R.id.saveButton).setOnClickListener { saveTimes() }
@@ -60,6 +63,60 @@ class SettingsActivity : AppCompatActivity() {
             imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(type)))
         }
         card.findViewById<TextView>(R.id.timeLabel).text = label
+    }
+
+    // ---------- 알람 켜기 / 끄기 ----------
+
+    private lateinit var allSwitch: MaterialSwitch
+    private lateinit var daySwitch: MaterialSwitch
+    private lateinit var nightSwitch: MaterialSwitch
+
+    private fun setupSwitches() {
+        allSwitch = findViewById(R.id.allSwitch)
+        daySwitch = findViewById(R.id.daySwitch)
+        nightSwitch = findViewById(R.id.nightSwitch)
+        val brown = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(color(R.color.brown), color(R.color.line)),
+        )
+        listOf(allSwitch, daySwitch, nightSwitch).forEach { it.trackTintList = brown }
+
+        allSwitch.isChecked = AlarmSettings.allOn(this)
+        daySwitch.isChecked = AlarmSettings.dayOn(this)
+        nightSwitch.isChecked = AlarmSettings.nightOn(this)
+        renderSwitches()
+
+        // 스위치는 "저장하기" 없이 바로 적용된다
+        allSwitch.setOnCheckedChangeListener { _, on ->
+            AlarmSettings.setAllOn(this, on)
+            applySwitch(if (on) "모든 알람을 켰어요" else "모든 알람을 껐어요. 예약된 알람도 지웠어요")
+        }
+        daySwitch.setOnCheckedChangeListener { _, on ->
+            AlarmSettings.setDayOn(this, on)
+            applySwitch(if (on) "DAY 알람을 켰어요" else "DAY 알람을 껐어요. 예약된 주간 알람도 지웠어요")
+        }
+        nightSwitch.setOnCheckedChangeListener { _, on ->
+            AlarmSettings.setNightOn(this, on)
+            applySwitch(if (on) "NIGHT 알람을 켰어요" else "NIGHT 알람을 껐어요. 예약된 야간 알람도 지웠어요")
+        }
+    }
+
+    private fun applySwitch(message: String) {
+        renderSwitches()
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        val app = applicationContext
+        Thread { runCatching { ShiftSync.sync(app) } }.start()
+    }
+
+    /** 전체가 꺼지면 DAY·NIGHT 스위치와 시간 카드를 흐리게 */
+    private fun renderSwitches() {
+        val all = AlarmSettings.allOn(this)
+        daySwitch.isEnabled = all
+        nightSwitch.isEnabled = all
+        findViewById<TextView>(R.id.allSub).text =
+            if (all) "DAY · NIGHT 알람 모두" else "꺼져 있어요. 어떤 알람도 울리지 않아요"
+        dayCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.DAY)) 1f else 0.45f
+        nightCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.NIGHT)) 1f else 0.45f
     }
 
     // ---------- 알람 시간 ----------

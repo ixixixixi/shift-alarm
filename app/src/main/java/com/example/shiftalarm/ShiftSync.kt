@@ -22,6 +22,12 @@ object ShiftSync {
 
         // 1) 원하지 않는 알람 취소: 일정이 사라졌거나, OFF로 바뀌었거나, 종류가 바뀐 날
         for ((date, alarm) in stored) {
+            // 알람 설정에서 끈 종류(전체 / DAY / NIGHT)는 날짜와 상관없이 모두 지운다
+            if (!AlarmSettings.isEnabled(context, alarm.type)) {
+                AlarmScheduler.cancel(context, date, alarm.type)
+                SyncLog.add(context, date, "${alarm.title} → 알람 꺼짐 (설정)")
+                continue
+            }
             // 조회 범위 밖(8일 이후)의 알람은 달력을 읽지 않았으므로 건드리지 않는다
             if (date.isAfter(today.plusDays(DAYS_AHEAD))) continue
             val shift = wanted[date]
@@ -38,6 +44,8 @@ object ShiftSync {
                 if (!SyncLog.hasEntry(context, date)) SyncLog.add(context, date, "${shift.title} → 알람 없음")
                 continue
             }
+            // 알람 설정에서 끈 종류는 걸지 않는다
+            if (!AlarmSettings.isEnabled(context, shift.type)) continue
             // 사용자가 건너뛰기한 날은 알람을 걸지 않는다 (남아 있으면 지운다)
             if (SkipStore.isSkipped(context, date)) {
                 stored[date]?.let { AlarmScheduler.cancel(context, date, it.type) }

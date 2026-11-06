@@ -28,6 +28,9 @@ class AlarmReceiver : BroadcastReceiver() {
         // 건너뛰기한 날이면 울리지 않는다
         if (SkipStore.isSkipped(context, date)) return
 
+        // 알람 설정에서 이 종류를 껐으면 울리지 않는다
+        if (!AlarmSettings.isEnabled(context, type)) return
+
         // 예정 시각보다 5분 넘게 늦게 도착했으면 울리지 않는다 (폰이 꺼져 있었던 경우 등)
         if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
 

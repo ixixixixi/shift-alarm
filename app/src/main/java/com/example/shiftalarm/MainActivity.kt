@@ -205,7 +205,10 @@ class MainActivity : AppCompatActivity() {
                 val registered = AlarmScheduler.isRegistered(app, date, shift.type)
                 val trigger = time?.let { AlarmScheduler.triggerMillis(date, it) }
                 val passed = trigger != null && trigger <= now
-                AlarmRow(date, shift.type, shift.title, time?.hm(), registered, passed, date in skipped, trigger)
+                AlarmRow(
+                    date, shift.type, shift.title, time?.hm(), registered, passed, date in skipped, trigger,
+                    disabled = !AlarmSettings.isEnabled(app, shift.type),
+                )
             }
         }
 
@@ -217,7 +220,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun render(s: Snapshot) {
         // 다음 근무 알람: 지나지 않은 첫 DAY/NIGHT (건너뛴 날도 보여 줘서 다시 켤 수 있게)
-        next = s.rows.firstOrNull { it.type != ShiftType.OFF && !it.passed && it.triggerMillis != null }
+        next = s.rows.firstOrNull {
+            it.type != ShiftType.OFF && !it.passed && !it.disabled && it.triggerMillis != null
+        }
 
         // 인사: 다가오는 첫 근무
         val upcoming = s.rows.firstOrNull { it.type != ShiftType.OFF && !it.passed }
@@ -249,6 +254,7 @@ class MainActivity : AppCompatActivity() {
 
         // 시스템 등록 상태
         val (ok, label) = when {
+            !AlarmSettings.allOn(this) -> false to "전체 알람 꺼짐"
             n != null && n.skipped -> false to "이번 알람 건너뜀"
             s.storedCount == 0 -> false to "등록된 알람 없음"
             s.registeredCount == s.storedCount -> true to "시스템 등록 완료"

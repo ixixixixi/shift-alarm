@@ -16,6 +16,24 @@ object AlarmSettings {
 
     fun nightTime(context: Context): LocalTime = read(context, "night", DEFAULT_NIGHT)
 
+    // ---------- 켜기 / 끄기 ----------
+    // 전체 스위치가 꺼지면 DAY·NIGHT 모두 울리지 않는다. 각 스위치 값은 따로 기억한다.
+
+    fun allOn(context: Context) = prefs(context).getBoolean("all_on", true)
+    fun dayOn(context: Context) = prefs(context).getBoolean("day_on", true)
+    fun nightOn(context: Context) = prefs(context).getBoolean("night_on", true)
+
+    fun setAllOn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("all_on", on).apply()
+    fun setDayOn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("day_on", on).apply()
+    fun setNightOn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("night_on", on).apply()
+
+    /** 이 근무 종류의 알람이 켜져 있는지 (전체 스위치 포함) */
+    fun isEnabled(context: Context, type: ShiftType): Boolean = allOn(context) && when (type) {
+        ShiftType.DAY -> dayOn(context)
+        ShiftType.NIGHT -> nightOn(context)
+        ShiftType.OFF -> false
+    }
+
     /** OFF는 알람이 없으므로 null */
     fun timeOf(context: Context, type: ShiftType): LocalTime? =
         when (type) {
