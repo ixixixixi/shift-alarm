@@ -17,7 +17,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="교대 알람"
+        android:label="죽림다저스알람"
         android:supportsRtl="true"
         android:theme="@style/Theme.ShiftAlarm">
 

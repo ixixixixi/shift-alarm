@@ -177,7 +177,7 @@ class RingService : Service() {
         val autoText = "${ringMs / 1000}초 뒤 자동으로 꺼집니다"
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("교대 알람 · $label")
+            .setContentTitle("죽림다저스알람 · $label")
             .setContentText(if (timeText.isEmpty()) autoText else "$timeText · $autoText")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

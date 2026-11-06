@@ -1,4 +1,4 @@
-# 교대 알람 (ShiftAlarm)
+# 죽림다저스알람 (ShiftAlarm)
 
 갤럭시 기기 캘린더의 `DAY` / `NIGHT` / `OFF` 일정을 읽어서 알람을 자동으로 맞춥니다.
 

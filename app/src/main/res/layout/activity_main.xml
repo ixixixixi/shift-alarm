@@ -43,7 +43,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:text="교대 알람"
+                android:text="죽림다저스알람"
                 android:textColor="@color/brown_dark"
                 android:textSize="26sp" />
 
