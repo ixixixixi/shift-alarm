@@ -20,12 +20,16 @@ enum class ShiftType(val rank: Int) {
          * - 한글: 주간 / 야간 / 휴일 / 휴무, 한 글자 주 / 야 / 휴.
          *   띄어쓰기로 나눈 한 단어가 정확히 그 말이거나, 뒤에 대근·근무·추가근무·특근만 붙었을 때,
          *   그리고 제목의 나머지 단어도 모두 근무 말이나 그런 꼬리말일 때만 인식.
-         *   "주간 대근", "야간근무", "휴" 는 인식, "주간회의", "주간 회의", "이번 주", "야근", "휴가" 는 무시.
+         *   "주간 대근", "야간근무", "휴" 는 인식, "주간회의", "주간 회의", "이번 주", "야근" 은 무시.
+         * - 휴가: 제목 어디에든 "휴가"가 있으면 OFF (그날 DAY/NIGHT 일정이 있어도 알람 없음).
          * 한 제목에 여러 개가 있으면 OFF > DAY > NIGHT 순으로 고른다.
          */
         fun fromTitle(title: String?): ShiftType? {
             if (title.isNullOrBlank()) return null
             val found = mutableSetOf<ShiftType>()
+
+            // "휴가"가 들어 있으면 그날은 쉬는 날 (여름 휴가, 휴가(제주), 가족휴가 모두)
+            if ("휴가" in title) found += OFF
 
             val t = title.uppercase()
             if (OFF_WORD.containsMatchIn(t)) found += OFF
