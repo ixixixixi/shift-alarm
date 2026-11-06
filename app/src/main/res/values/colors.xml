@@ -31,4 +31,5 @@
     <color name="off_fg">#6E5A4A</color>
     <color name="stop">#C2410C</color>
     <color name="stop_dark">#8A2E08</color>
+    <color name="launcher_bg">#DE0707</color>
 </resources>
