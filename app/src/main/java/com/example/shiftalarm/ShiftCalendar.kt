@@ -26,7 +26,7 @@ object ShiftCalendar {
 
     /**
      * from ~ to 기간의 날짜별 근무 (종류 + 제목 원문).
-     * 같은 날 일정이 여러 개면 휴가 > 대근 > OFF > DAY > NIGHT 순으로 하나를 고른다.
+     * 같은 날 일정이 여러 개면 휴가 > DAY > NIGHT > OFF 순으로 하나를 고른다.
      */
     fun readShifts(context: Context, from: LocalDate, to: LocalDate): Map<LocalDate, DayShift> {
         if (!hasPermission(context)) return emptyMap()
@@ -75,13 +75,14 @@ object ShiftCalendar {
     }
 
     /**
-     * 같은 날 일정끼리의 우선순위.
-     * 휴가가 가장 우선(알람 없음), 그다음 "대근"이 붙은 DAY/NIGHT
-     * (쉬는 날 반복 OFF 일정이 있어도 대근 알람을 건다), 그다음 OFF > DAY > NIGHT.
+     * 같은 날 일정끼리의 우선순위: 휴가 > DAY > NIGHT > OFF.
+     * 쉬는 날(반복 OFF 일정)에 DAY나 NIGHT를 적어 두면 "대근"을 안 써도 그 근무 알람을 건다.
+     * 근무일 알람을 끄려면 "휴가" 일정을 넣거나, 앱·위젯에서 그날만 끈다.
      */
     private fun priority(shift: DayShift): Int = when {
         "휴가" in shift.title -> 100
-        shift.type != ShiftType.OFF && "대근" in shift.title -> 50 + shift.type.rank
-        else -> shift.type.rank
+        shift.type == ShiftType.DAY -> 20
+        shift.type == ShiftType.NIGHT -> 10
+        else -> 0   // OFF
     }
 }
