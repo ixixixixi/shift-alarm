@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var skipButton: TextView
     private lateinit var emptyText: TextView
     private lateinit var alarmList: RecyclerView
-    private val listAdapter = AlarmListAdapter()
+    private val listAdapter = AlarmListAdapter { row -> confirmToggle(row) }
 
     /** 다음 근무 알람 (건너뛴 날 포함) */
     private var next: AlarmRow? = null
@@ -97,7 +97,7 @@ class MainActivity : AppCompatActivity() {
             if (!Perms.calendar(this) || !Perms.notifications(this)) requestPermissions()
             else Perms.openNextSetting(this)
         }
-        skipButton.setOnClickListener { toggleSkip() }
+        skipButton.setOnClickListener { next?.let { toggleSkip(it) } }
         findViewById<View>(R.id.menuSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -135,9 +135,22 @@ class MainActivity : AppCompatActivity() {
         val registeredCount: Int,
     )
 
-    /** 다음 알람 건너뛰기 / 다시 켜기 */
-    private fun toggleSkip() {
-        val row = next ?: return
+    /** 목록에서 누른 알람을 끌지 / 다시 켤지 물어본다 */
+    private fun confirmToggle(row: AlarmRow) {
+        val what = "${row.date.md()} (${row.date.dowKo()}) ${row.title} ${row.timeText.orEmpty()}"
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(if (row.skipped) "알람을 다시 켤까요?" else "이 알람을 끌까요?")
+            .setMessage(
+                if (row.skipped) "$what 알람을 다시 켜요."
+                else "$what 알람만 꺼요. 다른 날 알람은 그대로 울려요.",
+            )
+            .setPositiveButton(if (row.skipped) "다시 켜기" else "끄기") { _, _ -> toggleSkip(row) }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    /** 그날 알람 끄기(건너뛰기) / 다시 켜기 */
+    private fun toggleSkip(row: AlarmRow) {
         val app = applicationContext
         val undo = row.skipped
         Thread {
@@ -146,7 +159,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 Toast.makeText(
                     this,
-                    if (undo) "${row.date.md()} 알람을 다시 켰어요" else "${row.date.md()} 알람만 건너뛰어요. 다음 근무 알람은 그대로예요",
+                    if (undo) "${row.date.md()} 알람을 다시 켰어요" else "${row.date.md()} 알람을 껐어요. 다른 날 알람은 그대로예요",
                     Toast.LENGTH_SHORT,
                 ).show()
                 render(snapshot)

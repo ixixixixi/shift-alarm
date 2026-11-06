@@ -58,10 +58,17 @@
                 android:textSize="18sp" />
         </LinearLayout>
 
+        <!-- 오른쪽(시간·상태): 누르면 그 알람만 끄거나 다시 켠다 -->
         <LinearLayout
+            android:id="@+id/rowRight"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
             android:gravity="end"
+            android:minHeight="48dp"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:orientation="vertical">
 
             <TextView
@@ -76,7 +83,13 @@
                 style="@style/Body"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="@color/ok_bg"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

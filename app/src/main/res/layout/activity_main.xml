@@ -300,6 +300,14 @@
                 </LinearLayout>
 
                 <TextView
+                    style="@style/Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:text="오른쪽 “등록됨”을 누르면 그날 알람만 끌 수 있어요"
+                    android:textSize="12sp" />
+
+                <TextView
                     android:id="@+id/emptyText"
                     style="@style/Muted"
                     android:layout_width="match_parent"
@@ -313,7 +321,9 @@
                     android:id="@+id/alarmList"
                     android:layout_width="match_parent"
                     android:layout_height="360dp"
+                    android:clipToPadding="false"
                     android:fadeScrollbars="false"
+                    android:paddingEnd="12dp"
                     android:overScrollMode="ifContentScrolls"
                     android:scrollbarStyle="outsideOverlay"
                     android:scrollbarThumbVertical="@drawable/scroll_thumb"

@@ -57,7 +57,10 @@ object ShiftLook {
     }
 }
 
-class AlarmListAdapter : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
+/** onToggle: "등록됨"/"꺼짐"을 눌렀을 때 (그 알람 끄기 / 다시 켜기) */
+class AlarmListAdapter(
+    private val onToggle: (AlarmRow) -> Unit,
+) : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
 
     private var rows: List<AlarmRow> = emptyList()
 
@@ -84,9 +87,26 @@ class AlarmListAdapter : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
         val (time, timeColor, state, stateColor) = when {
             row.type == ShiftType.OFF -> Quad("휴무", R.color.muted, "알람 없음", R.color.muted)
             row.passed -> Quad(row.timeText.orEmpty(), R.color.muted, "지난 시각", R.color.muted)
-            row.skipped -> Quad(row.timeText.orEmpty(), R.color.muted, "건너뜀", R.color.warn_fg)
+            row.skipped -> Quad(row.timeText.orEmpty(), R.color.muted, "꺼짐", R.color.warn_fg)
             row.registered -> Quad(row.timeText.orEmpty(), R.color.ink, "등록됨", R.color.ok_fg)
             else -> Quad(row.timeText.orEmpty(), R.color.ink, "등록 안 됨", R.color.bad_fg)
+        }
+        // 상태 글자 뒤 바탕색 (눌러 볼 수 있는 칸으로 보이게)
+        val stateBg = when {
+            row.type == ShiftType.OFF || row.passed -> android.R.color.transparent
+            row.skipped -> R.color.warn_bg
+            row.registered -> R.color.ok_bg
+            else -> R.color.bad_bg
+        }
+        holder.state.backgroundTintList = ColorStateList.valueOf(color(stateBg))
+        val tappable = row.type != ShiftType.OFF && !row.passed
+        holder.right.isClickable = tappable
+        holder.right.isFocusable = tappable
+        holder.right.setOnClickListener(if (tappable) View.OnClickListener { onToggle(row) } else null)
+        holder.right.contentDescription = when {
+            !tappable -> null
+            row.skipped -> "${row.date.md()} 알람 다시 켜기"
+            else -> "${row.date.md()} 알람 끄기"
         }
         holder.time.text = time
         holder.time.setTextColor(color(timeColor))
@@ -105,5 +125,6 @@ class AlarmListAdapter : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
         val title: TextView = view.findViewById(R.id.rowTitle)
         val time: TextView = view.findViewById(R.id.rowTime)
         val state: TextView = view.findViewById(R.id.rowState)
+        val right: View = view.findViewById(R.id.rowRight)
     }
 }
