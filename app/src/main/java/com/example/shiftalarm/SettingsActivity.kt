@@ -14,16 +14,8 @@ import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.time.LocalTime
 
-/** 알람 시간 설정과 테스트 알람 화면 */
+/** 알람 시간 설정 화면 */
 class SettingsActivity : AppCompatActivity() {
-
-    private val handler = Handler(Looper.getMainLooper())
-    private val ticker = object : Runnable {
-        override fun run() {
-            renderTest()
-            handler.postDelayed(this, 500L)
-        }
-    }
 
     // 시간 선택창에서 고른 값. "저장하기"를 눌러야 실제로 저장된다.
     private lateinit var draftDay: LocalTime
@@ -32,10 +24,6 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var dayCard: View
     private lateinit var nightCard: View
     private lateinit var saveNote: TextView
-    private lateinit var testIcon: ImageView
-    private lateinit var testState: TextView
-    private lateinit var testBig: TextView
-    private lateinit var testSub: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,10 +36,6 @@ class SettingsActivity : AppCompatActivity() {
         dayCard = findViewById(R.id.dayCard)
         nightCard = findViewById(R.id.nightCard)
         saveNote = findViewById(R.id.saveNote)
-        testIcon = findViewById(R.id.testIcon)
-        testState = findViewById(R.id.testState)
-        testBig = findViewById(R.id.testBig)
-        testSub = findViewById(R.id.testSub)
 
         setupCard(dayCard, ShiftType.DAY, "DAY 알람")
         setupCard(nightCard, ShiftType.NIGHT, "NIGHT 알람")
@@ -64,24 +48,6 @@ class SettingsActivity : AppCompatActivity() {
         nightCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickTime(isDay = false) }
         findViewById<View>(R.id.saveButton).setOnClickListener { saveTimes() }
 
-        findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
-        findViewById<View>(R.id.test10Button).setOnClickListener { startTest(10) }
-        findViewById<View>(R.id.test30Button).setOnClickListener { startTest(30) }
-        findViewById<View>(R.id.testCancelButton).setOnClickListener {
-            TestAlarm.cancel(this)
-            renderTest()
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        handler.removeCallbacks(ticker)
-        handler.post(ticker)
-    }
-
-    override fun onPause() {
-        handler.removeCallbacks(ticker)
-        super.onPause()
     }
 
     private fun color(id: Int) = ContextCompat.getColor(this, id)
@@ -134,62 +100,5 @@ class SettingsActivity : AppCompatActivity() {
         Toast.makeText(this, "저장했어요. 알람을 새 시간으로 맞출게요", Toast.LENGTH_SHORT).show()
         val app = applicationContext
         Thread { runCatching { ShiftSync.sync(app) } }.start()
-    }
-
-    // ---------- 테스트 알람 ----------
-
-    private fun startTest(seconds: Int) {
-        TestAlarm.schedule(this, seconds)
-        renderTest()
-    }
-
-    private fun renderTest() {
-        val s = TestAlarm.state(this)
-        val now = System.currentTimeMillis()
-        val ringSec = s.ringMs / 1000
-
-        data class View4(val icon: Int?, val iconColor: Int, val state: String, val big: String, val sub: String)
-
-        val v = when (s.status) {
-            TestState.Status.IDLE -> View4(
-                null, R.color.muted, "아직 테스트하지 않았어요", "테스트 준비",
-                "아래 버튼을 누르면 그 시간 뒤에 울려요",
-            )
-            TestState.Status.SCHEDULED -> {
-                val left = maxOf(0L, (s.triggerAt - now + 999) / 1000)
-                View4(
-                    R.drawable.ic_check, R.color.ok_fg, "예약됨 · ${s.label}",
-                    if (left > 0) "남은 시간 ${left}초" else "곧 울려요",
-                    "${s.triggerAt.clock("HH:mm:ss")} 실행 · ${ringSec}초 동안 울려요",
-                )
-            }
-            TestState.Status.RINGING -> {
-                val left = maxOf(0L, (s.ringStartedAt + s.ringMs - now + 999) / 1000)
-                View4(
-                    R.drawable.ic_bell, R.color.brown, "울리는 중 · ${s.label}",
-                    "자동 종료까지 ${left}초", "알람 화면에서 바로 끌 수 있어요",
-                )
-            }
-            TestState.Status.SUCCESS -> View4(
-                R.drawable.ic_check, R.color.ok_fg, "마지막 테스트 성공",
-                s.lastSuccessAt.clock("HH:mm:ss"), "끝까지 잘 울렸어요",
-            )
-            TestState.Status.CANCELLED -> View4(
-                R.drawable.ic_x, R.color.muted, "테스트 취소됨", "테스트 준비",
-                "아래 버튼을 누르면 그 시간 뒤에 울려요",
-            )
-        }
-
-        if (v.icon == null) {
-            testIcon.visibility = View.GONE
-        } else {
-            testIcon.visibility = View.VISIBLE
-            testIcon.setImageResource(v.icon)
-            testIcon.imageTintList = ColorStateList.valueOf(color(v.iconColor))
-        }
-        testState.text = v.state
-        testState.setTextColor(color(if (v.icon == null) R.color.muted else v.iconColor))
-        testBig.text = v.big
-        testSub.text = v.sub
     }
 }

@@ -39,6 +39,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".TestActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".CrashActivity"
             android:exported="false" />
 
