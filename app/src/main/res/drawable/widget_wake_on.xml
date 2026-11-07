@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯: 야간 후 기상 알람 ON -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/night_fg" />
+    <corners android:radius="999dp" />
+</shape>

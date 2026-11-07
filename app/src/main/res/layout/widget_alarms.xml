@@ -66,6 +66,20 @@
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row1Wake"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/row1Toggle"
             android:layout_width="64dp"
@@ -137,6 +151,20 @@
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row2Wake"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/row2Toggle"
             android:layout_width="64dp"
@@ -208,6 +236,20 @@
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row3Wake"
+            android:layout_width="72dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/row3Toggle"
             android:layout_width="64dp"
