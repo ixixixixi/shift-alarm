@@ -32,6 +32,7 @@ data class WakeInfo(
     val passed: Boolean,
     val skipped: Boolean,
     val disabled: Boolean,
+    val triggerMillis: Long,
 )
 
 /** 11/06 금 */

@@ -52,7 +52,17 @@ class MainActivity : AppCompatActivity() {
     )
 
     /** 다음 근무 알람 (건너뛴 날 포함) */
-    private var next: AlarmRow? = null
+    private var next: NextAlarm? = null
+
+    /** 맨 위 "다음 알람" 카드: 근무 알람이나 기상 알람 중 가장 빠른 것 */
+    private data class NextAlarm(
+        val row: AlarmRow,
+        val wake: Boolean,
+        val title: String,
+        val timeText: String,
+        val skipped: Boolean,
+        val triggerMillis: Long,
+    )
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -100,7 +110,9 @@ class MainActivity : AppCompatActivity() {
             if (!Perms.calendar(this) || !Perms.notifications(this)) requestPermissions()
             else Perms.openNextSetting(this)
         }
-        skipButton.setOnClickListener { next?.let { toggleSkip(it) } }
+        skipButton.setOnClickListener {
+            next?.let { n -> if (n.wake) toggleWakeSkip(n.row) else toggleSkip(n.row) }
+        }
         findViewById<View>(R.id.menuSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
@@ -155,6 +167,25 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** 기상 알람 그날만 끄기 / 다시 켜기 */
+    private fun toggleWakeSkip(row: AlarmRow) {
+        val w = row.wake ?: return
+        val app = applicationContext
+        Thread {
+            WakeAlarm.setSkipped(app, row.date, !w.skipped)
+            ShiftSync.sync(app)
+            val snapshot = loadSnapshot(app)
+            runOnUiThread {
+                Toast.makeText(
+                    this,
+                    if (w.skipped) "${row.date.md()} 기상 알람을 다시 켰어요" else "${row.date.md()} 기상 알람을 껐어요",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                render(snapshot)
+            }
+        }.start()
+    }
+
     /** 목록 가운데 기상 알람을 끌지 / 다시 켤지 */
     private fun confirmWakeToggle(row: AlarmRow) {
         val w = row.wake ?: return
@@ -162,22 +193,7 @@ class MainActivity : AppCompatActivity() {
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(if (w.skipped) "기상 알람을 다시 켤까요?" else "이 기상 알람을 끌까요?")
             .setMessage(if (w.skipped) "$what 알람을 다시 켜요." else "$what 알람만 꺼요. 근무 알람은 그대로 울려요.")
-            .setPositiveButton(if (w.skipped) "다시 켜기" else "끄기") { _, _ ->
-                val app = applicationContext
-                Thread {
-                    WakeAlarm.setSkipped(app, row.date, !w.skipped)
-                    ShiftSync.sync(app)
-                    val snapshot = loadSnapshot(app)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this,
-                            if (w.skipped) "${row.date.md()} 기상 알람을 다시 켰어요" else "${row.date.md()} 기상 알람을 껐어요",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        render(snapshot)
-                    }
-                }.start()
-            }
+            .setPositiveButton(if (w.skipped) "다시 켜기" else "끄기") { _, _ -> toggleWakeSkip(row) }
             .setNegativeButton("취소", null)
             .show()
     }
@@ -237,6 +253,7 @@ class MainActivity : AppCompatActivity() {
                 passed = AlarmScheduler.triggerMillis(date, time) <= now,
                 skipped = WakeAlarm.isSkipped(app, date),
                 disabled = !AlarmSettings.wakeEnabled(app),
+                triggerMillis = AlarmScheduler.triggerMillis(date, time),
             )
         }
 
@@ -269,9 +286,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun render(s: Snapshot) {
         // 다음 근무 알람: 지나지 않은 첫 DAY/NIGHT (건너뛴 날도 보여 줘서 다시 켤 수 있게)
-        next = s.rows.firstOrNull {
+        val shiftNext = s.rows.filter {
             it.type != ShiftType.OFF && !it.passed && !it.disabled && it.triggerMillis != null
+        }.map { NextAlarm(it, false, it.title, it.timeText.orEmpty(), it.skipped, it.triggerMillis!!) }
+        val wakeNext = s.rows.mapNotNull { r ->
+            r.wake?.takeIf { !it.passed && !it.disabled }
+                ?.let { NextAlarm(r, true, it.kind.label, it.timeText, it.skipped, it.triggerMillis) }
         }
+        next = (shiftNext + wakeNext).minByOrNull { it.triggerMillis }
 
         // 인사: 다가오는 첫 근무
         val upcoming = s.rows.firstOrNull { it.type != ShiftType.OFF && !it.passed }
@@ -294,7 +316,7 @@ class MainActivity : AppCompatActivity() {
             nextTimeText.text = "--:--"
             skipButton.visibility = View.GONE
         } else {
-            nextDateText.text = "${n.date.md()} (${n.date.dowKo()}) ${n.title}"
+            nextDateText.text = "${n.row.date.md()} (${n.row.date.dowKo()}) ${n.title}"
             nextTimeText.text = n.timeText.orEmpty()
             nextTimeText.alpha = if (n.skipped) 0.45f else 1f
             skipButton.visibility = View.VISIBLE
@@ -329,9 +351,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLive() {
         // 다음 알람까지 남은 시간
-        nextSubText.text = next?.let { row ->
-            if (row.skipped) "이 날은 울리지 않아요. 다음 근무 알람은 그대로예요"
-            else row.triggerMillis?.let { remainingText(it) }
+        nextSubText.text = next?.let { n ->
+            if (n.skipped) {
+                if (n.wake) "이 기상 알람은 울리지 않아요. 근무 알람은 그대로예요"
+                else "이 날은 울리지 않아요. 다음 근무 알람은 그대로예요"
+            } else remainingText(n.triggerMillis)
         }
             ?: "캘린더에 DAY / NIGHT 일정이 있는지 확인해 주세요"
 

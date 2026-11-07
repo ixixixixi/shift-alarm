@@ -31,7 +31,10 @@ class ShiftWidget : AppWidgetProvider() {
             val app = context.applicationContext
             Thread {
                 try {
-                    if (SkipStore.isSkipped(app, date)) AlarmSkip.unskip(app, date)   // 다시 켜기 (동기화 포함)
+                    if (intent.getBooleanExtra(EXTRA_WAKE, false)) {
+                        WakeAlarm.setSkipped(app, date, !WakeAlarm.isSkipped(app, date))
+                        ShiftSync.sync(app)   // 기상 알람 다시 맞추고 위젯도 갱신
+                    } else if (SkipStore.isSkipped(app, date)) AlarmSkip.unskip(app, date)   // 다시 켜기 (동기화 포함)
                     else AlarmSkip.skip(app, date)                                   // 그날만 끄기
                     updateAll(app)
                 } finally {
@@ -44,11 +47,17 @@ class ShiftWidget : AppWidgetProvider() {
     }
 
     /** 위젯 한 줄 */
-    private class Row(val date: LocalDate, val type: ShiftType, val title: String, val time: LocalTime, val on: Boolean)
+    private class Row(
+        val date: LocalDate, val type: ShiftType, val title: String, val time: LocalTime, val on: Boolean,
+        val wake: Boolean = false,
+    ) {
+        val at: Long get() = AlarmScheduler.triggerMillis(date, time)
+    }
 
     companion object {
         private const val ACTION_TOGGLE = "com.example.shiftalarm.WIDGET_TOGGLE"
         private const val EXTRA_DATE = "date"
+        private const val EXTRA_WAKE = "wake"
 
         private val ROWS = listOf(
             intArrayOf(R.id.row1, R.id.row1Icon, R.id.row1Time, R.id.row1Label, R.id.row1Date, R.id.row1Toggle),
@@ -71,7 +80,17 @@ class ShiftWidget : AppWidgetProvider() {
             val now = System.currentTimeMillis()
             val stored = AlarmStore.all(context)
             val skipped = SkipStore.all(context)
-            return ShiftCalendar.readShifts(context, today, today.plusDays(ShiftSync.DAYS_AHEAD))
+            val all = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
+            // 야간 뒤 기상 알람
+            val wakes = if (!AlarmSettings.wakeEnabled(context)) emptyList() else all.keys
+                .filter { !it.isBefore(today) }
+                .mapNotNull { date ->
+                    val kind = WakeAlarm.kindFor(all[date.minusDays(1)], all[date]) ?: return@mapNotNull null
+                    val time = WakeAlarm.storedTime(context, date) ?: AlarmSettings.wakeTime(context, kind)
+                    if (AlarmScheduler.triggerMillis(date, time) <= now) return@mapNotNull null
+                    Row(date, ShiftType.OFF, kind.label, time, on = !WakeAlarm.isSkipped(context, date), wake = true)
+                }
+            val shifts = all.filterKeys { !it.isBefore(today) }
                 .toSortedMap()
                 .mapNotNull { (date, shift) ->
                     if (shift.type == ShiftType.OFF || !AlarmSettings.isEnabled(context, shift.type)) return@mapNotNull null
@@ -80,7 +99,7 @@ class ShiftWidget : AppWidgetProvider() {
                     if (AlarmScheduler.triggerMillis(date, time) <= now) return@mapNotNull null
                     Row(date, shift.type, shift.title, time, on = date !in skipped)
                 }
-                .take(ROWS.size)
+            return (shifts + wakes).sortedBy { it.at }.take(ROWS.size)
         }
 
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -96,7 +115,7 @@ class ShiftWidget : AppWidgetProvider() {
                 views.setViewVisibility(r[0], View.VISIBLE)
                 views.setImageViewResource(
                     r[1],
-                    if (row.type == ShiftType.NIGHT) R.drawable.ic_widget_moon else R.drawable.ic_widget_sun,
+                    if (row.type == ShiftType.NIGHT) R.drawable.ic_widget_moon else R.drawable.ic_widget_sun,   // 기상 알람은 해
                 )
                 views.setTextViewText(r[2], row.time.hm())
                 views.setTextViewText(r[3], row.title)
@@ -117,7 +136,7 @@ class ShiftWidget : AppWidgetProvider() {
                 )
                 views.setContentDescription(
                     r[5],
-                    "${row.date.md()} 알람 " + if (row.on) "끄기" else "켜기",
+                    "${row.date.md()} ${if (row.wake) "기상 " else ""}알람 " + if (row.on) "끄기" else "켜기",
                 )
 
                 val toggle = PendingIntent.getBroadcast(
@@ -125,7 +144,8 @@ class ShiftWidget : AppWidgetProvider() {
                     9100 + i,
                     Intent(context, ShiftWidget::class.java)
                         .setAction(ACTION_TOGGLE)
-                        .putExtra(EXTRA_DATE, row.date.toString()),
+                        .putExtra(EXTRA_DATE, row.date.toString())
+                        .putExtra(EXTRA_WAKE, row.wake),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 views.setOnClickPendingIntent(r[5], toggle)
