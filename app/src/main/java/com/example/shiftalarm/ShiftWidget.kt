@@ -51,6 +51,7 @@ class ShiftWidget : AppWidgetProvider() {
         val date: LocalDate, val type: ShiftType, val title: String, val time: LocalTime, val on: Boolean,
         val wake: WakePill? = null,   // NIGHT 줄: 다음 날 기상 알람
         val passed: Boolean = false,  // 근무 알람은 이미 울림 (기상 알람만 남음)
+        val wakeOnly: Boolean = false, // 오늘 기상 알람만 있는 줄 (ON/OFF가 기상 알람을 끈다)
     )
 
     /** NIGHT 줄 오른쪽 "기상 13:00 / ON" */
@@ -92,7 +93,7 @@ class ShiftWidget : AppWidgetProvider() {
                 if (AlarmScheduler.triggerMillis(day, time) <= now) return null
                 return WakePill(day, time, on = true)
             }
-            return all.filterKeys { !it.isBefore(today) }
+            val shiftRows = all.filterKeys { !it.isBefore(today) }
                 .toSortedMap()
                 .mapNotNull { (date, shift) ->
                     if (shift.type == ShiftType.OFF || !AlarmSettings.isEnabled(context, shift.type)) return@mapNotNull null
@@ -104,6 +105,14 @@ class ShiftWidget : AppWidgetProvider() {
                     if (passed && wake == null) return@mapNotNull null
                     Row(date, shift.type, shift.title, time, on = date !in skipped, wake = wake, passed = passed)
                 }
+
+            // 오늘 기상 알람: 어제 NIGHT 줄은 위젯에 없으므로 따로 한 줄로 보여 준다 (켜져 있을 때만)
+            val todayWake = wakeAfter(today.minusDays(1))?.let { w ->
+                val kind = WakeAlarm.kindFor(all[today.minusDays(1)], all[today])
+                Row(today, ShiftType.OFF, kind?.label ?: "기상 알람", w.time, on = true, wakeOnly = true)
+            }
+            return (listOfNotNull(todayWake) + shiftRows)
+                .sortedBy { if (it.passed) 0L else AlarmScheduler.triggerMillis(it.date, it.time) }
                 .take(ROWS.size)
         }
 
@@ -137,11 +146,15 @@ class ShiftWidget : AppWidgetProvider() {
                 views.setTextColor(r[5], if (row.on) Color.WHITE else Color.parseColor("#7A6656"))
                 views.setInt(
                     r[5], "setBackgroundResource",
-                    if (row.on) R.drawable.widget_toggle_on else R.drawable.widget_toggle_off,
+                    when {
+                        !row.on -> R.drawable.widget_toggle_off
+                        row.wakeOnly -> R.drawable.widget_wake_on   // 기상 알람은 파란 버튼
+                        else -> R.drawable.widget_toggle_on
+                    },
                 )
                 views.setContentDescription(
                     r[5],
-                    "${row.date.md()} 알람 " + if (row.on) "끄기" else "켜기",
+                    "${row.date.md()} ${if (row.wakeOnly) "기상 " else ""}알람 " + if (row.on) "끄기" else "켜기",
                 )
 
                 val toggle = PendingIntent.getBroadcast(
@@ -150,7 +163,7 @@ class ShiftWidget : AppWidgetProvider() {
                     Intent(context, ShiftWidget::class.java)
                         .setAction(ACTION_TOGGLE)
                         .putExtra(EXTRA_DATE, row.date.toString())
-                        .putExtra(EXTRA_WAKE, false),
+                        .putExtra(EXTRA_WAKE, row.wakeOnly),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 views.setOnClickPendingIntent(r[5], toggle)
