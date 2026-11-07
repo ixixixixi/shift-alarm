@@ -221,7 +221,8 @@ class SettingsActivity : AppCompatActivity() {
             if (all) "DAY · NIGHT 알람 모두" else "꺼져 있어요. 어떤 알람도 울리지 않아요"
         dayCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.DAY)) 1f else 0.45f
         nightCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.NIGHT)) 1f else 0.45f
-        val wakeAlpha = if (AlarmSettings.wakeEnabled(this)) 1f else 0.45f
+        // 스위치를 꺼도 따로 켠 날은 이 시간으로 울리므로, 전체 알람이 꺼졌을 때만 흐리게
+        val wakeAlpha = if (AlarmSettings.allOn(this)) 1f else 0.45f
         wakeBetweenCard.alpha = wakeAlpha
         wakeAfterCard.alpha = wakeAlpha
     }

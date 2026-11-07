@@ -56,8 +56,7 @@ class AlarmReceiver : BroadcastReceiver() {
         WakeAlarm.forget(context, date)
         ShiftWidget.updateAll(context)
 
-        if (WakeAlarm.isSkipped(context, date)) return
-        if (!AlarmSettings.wakeEnabled(context)) return
+        if (!WakeAlarm.isActive(context, date)) return
         if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
 
         val shifts = ShiftCalendar.readShifts(context, date.minusDays(1), date)

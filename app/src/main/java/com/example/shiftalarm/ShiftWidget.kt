@@ -32,7 +32,7 @@ class ShiftWidget : AppWidgetProvider() {
             Thread {
                 try {
                     if (intent.getBooleanExtra(EXTRA_WAKE, false)) {
-                        WakeAlarm.setSkipped(app, date, !WakeAlarm.isSkipped(app, date))
+                        WakeAlarm.setActive(app, date, !WakeAlarm.isActive(app, date))
                         ShiftSync.sync(app)   // 기상 알람 다시 맞추고 위젯도 갱신
                     } else if (SkipStore.isSkipped(app, date)) AlarmSkip.unskip(app, date)   // 다시 켜기 (동기화 포함)
                     else AlarmSkip.skip(app, date)                                   // 그날만 끄기
@@ -83,14 +83,14 @@ class ShiftWidget : AppWidgetProvider() {
             val stored = AlarmStore.all(context)
             val skipped = SkipStore.all(context)
             val all = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
-            // NIGHT 다음 날 기상 알람 (설정에서 켜 둔 경우, 아직 안 지난 것만)
+            // NIGHT 다음 날 기상 알람: 켜져 있고 아직 안 지난 것만 보여 준다 (꺼져 있으면 숨김)
             fun wakeAfter(night: LocalDate): WakePill? {
-                if (!AlarmSettings.wakeEnabled(context)) return null
                 val day = night.plusDays(1)
+                if (!WakeAlarm.isActive(context, day)) return null
                 val kind = WakeAlarm.kindFor(all[night], all[day]) ?: return null
                 val time = WakeAlarm.storedTime(context, day) ?: AlarmSettings.wakeTime(context, kind)
                 if (AlarmScheduler.triggerMillis(day, time) <= now) return null
-                return WakePill(day, time, on = !WakeAlarm.isSkipped(context, day))
+                return WakePill(day, time, on = true)
             }
             return all.filterKeys { !it.isBefore(today) }
                 .toSortedMap()

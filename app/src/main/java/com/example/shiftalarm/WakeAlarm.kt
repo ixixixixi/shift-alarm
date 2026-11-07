@@ -26,9 +26,11 @@ object WakeAlarm {
 
     private const val STORE = "wake_alarms"
     private const val SKIPS = "wake_skips"
+    private const val FORCED_ON = "wake_forced_on"
 
     private fun store(c: Context) = c.getSharedPreferences(STORE, Context.MODE_PRIVATE)
     private fun skips(c: Context) = c.getSharedPreferences(SKIPS, Context.MODE_PRIVATE)
+    private fun forcedOn(c: Context) = c.getSharedPreferences(FORCED_ON, Context.MODE_PRIVATE)
     private fun alarmManager(c: Context) = c.getSystemService(AlarmManager::class.java)
 
     /** 근무 알람(끝자리 0~2), 미리 알림(5~7)과 겹치지 않게 끝자리 8 */
@@ -45,13 +47,32 @@ object WakeAlarm {
         }
     }
 
-    // ---------- 건너뛰기 (목록에서 이 날 기상 알람만 끄기) ----------
+    // ---------- 날짜별 켜기 / 끄기 ----------
+    // 날짜별로 따로 켜거나 끈 것이 설정의 "야간 후 기상 알람" 스위치보다 우선한다.
+    // 스위치를 꺼 둬도 따로 켠 날은 울리고, 스위치를 켜 둬도 따로 끈 날은 울리지 않는다.
+    // 단, "전체 알람"이 꺼지면 아무것도 울리지 않는다.
 
-    fun isSkipped(c: Context, date: LocalDate) = skips(c).getBoolean(date.toString(), false)
+    /** 이 날 기상 알람이 실제로 울리는지 */
+    fun isActive(c: Context, date: LocalDate): Boolean {
+        if (!AlarmSettings.allOn(c)) return false
+        val key = date.toString()
+        if (forcedOn(c).getBoolean(key, false)) return true
+        if (skips(c).getBoolean(key, false)) return false
+        return AlarmSettings.wakeOn(c)
+    }
 
-    fun setSkipped(c: Context, date: LocalDate, skipped: Boolean) {
-        if (skipped) skips(c).edit().putBoolean(date.toString(), true).apply()
-        else skips(c).edit().remove(date.toString()).apply()
+    fun isSkipped(c: Context, date: LocalDate) = !isActive(c, date)
+
+    /** 이 날만 켜기 / 끄기 */
+    fun setActive(c: Context, date: LocalDate, on: Boolean) {
+        val key = date.toString()
+        if (on) {
+            skips(c).edit().remove(key).apply()
+            forcedOn(c).edit().putBoolean(key, true).apply()
+        } else {
+            forcedOn(c).edit().remove(key).apply()
+            skips(c).edit().putBoolean(key, true).apply()
+        }
     }
 
     // ---------- 등록 / 취소 ----------
@@ -116,17 +137,18 @@ object WakeAlarm {
             val date = runCatching { LocalDate.parse(key) }.getOrNull()
             if (date == null || date.isBefore(today)) { store(c).edit().remove(key).apply(); continue }
             if (date.isAfter(lastDay)) continue
-            if (date !in wanted || !AlarmSettings.wakeEnabled(c) || isSkipped(c, date)) cancel(c, date)
+            if (date !in wanted || !isActive(c, date)) cancel(c, date)
         }
-        for (key in skips(c).all.keys.toList()) {
-            val date = runCatching { LocalDate.parse(key) }.getOrNull()
-            if (date == null || date.isBefore(today)) skips(c).edit().remove(key).apply()
+        for (prefs in listOf(skips(c), forcedOn(c))) {
+            for (key in prefs.all.keys.toList()) {
+                val date = runCatching { LocalDate.parse(key) }.getOrNull()
+                if (date == null || date.isBefore(today)) prefs.edit().remove(key).apply()
+            }
         }
-        if (!AlarmSettings.wakeEnabled(c)) return
 
         // 필요한 알람 걸기 (시간 설정이 바뀌었으면 새 시각으로 덮어쓴다)
         for ((date, kind) in wanted) {
-            if (isSkipped(c, date)) continue
+            if (!isActive(c, date)) continue
             val time = AlarmSettings.wakeTime(c, kind)
             if (AlarmScheduler.triggerMillis(date, time) <= now) continue
             val same = storedTime(c, date) == time &&

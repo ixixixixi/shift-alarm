@@ -188,7 +188,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="야간 다음 날 자고 일어날 때 한 번 더 울려요"
+                            android:text="끄면 목록에서 따로 켠 날만 울려요"
                             android:textSize="12sp" />
                     </LinearLayout>
 

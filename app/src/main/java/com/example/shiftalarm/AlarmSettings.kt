@@ -71,7 +71,7 @@ object AlarmSettings {
     fun wakeOn(context: Context) = prefs(context).getBoolean("wake_on", true)
     fun setWakeOn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("wake_on", on).apply()
 
-    /** 전체 스위치와 기상 알람 스위치가 모두 켜져 있는지 */
+    /** 전체 스위치와 기상 알람 스위치가 모두 켜져 있는지 (날짜별로 따로 켠 날은 WakeAlarm.isActive) */
     fun wakeEnabled(context: Context) = allOn(context) && wakeOn(context)
 
     fun wakeTime(context: Context, kind: WakeAlarm.Kind): LocalTime = when (kind) {

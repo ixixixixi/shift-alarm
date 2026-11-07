@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity() {
         val w = row.wake ?: return
         val app = applicationContext
         Thread {
-            WakeAlarm.setSkipped(app, row.date, !w.skipped)
+            WakeAlarm.setActive(app, row.date, w.skipped)
             ShiftSync.sync(app)
             val snapshot = loadSnapshot(app)
             runOnUiThread {
@@ -252,7 +252,7 @@ class MainActivity : AppCompatActivity() {
                 registered = WakeAlarm.isRegistered(app, date),
                 passed = AlarmScheduler.triggerMillis(date, time) <= now,
                 skipped = WakeAlarm.isSkipped(app, date),
-                disabled = !AlarmSettings.wakeEnabled(app),
+                disabled = !AlarmSettings.allOn(app),
                 triggerMillis = AlarmScheduler.triggerMillis(date, time),
             )
         }
@@ -290,7 +290,7 @@ class MainActivity : AppCompatActivity() {
             it.type != ShiftType.OFF && !it.passed && !it.disabled && it.triggerMillis != null
         }.map { NextAlarm(it, false, it.title, it.timeText.orEmpty(), it.skipped, it.triggerMillis!!) }
         val wakeNext = s.rows.mapNotNull { r ->
-            r.wake?.takeIf { !it.passed && !it.disabled }
+            r.wake?.takeIf { !it.passed && !it.disabled && !it.skipped }   // 꺼진 기상 알람은 위 카드에 안 보여 준다
                 ?.let { NextAlarm(r, true, it.kind.label, it.timeText, it.skipped, it.triggerMillis) }
         }
         next = (shiftNext + wakeNext).minByOrNull { it.triggerMillis }
