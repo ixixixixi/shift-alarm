@@ -17,7 +17,7 @@ data class TestState(
     enum class Status { IDLE, SCHEDULED, RINGING, SUCCESS, CANCELLED }
 }
 
-/** 10초/30초 뒤에 울리는 테스트 알람. 달력과 상관없고, 근무 알람 목록에는 들어가지 않는다. */
+/** 5초/10초/30초 뒤에 DAY 또는 NIGHT 알람음으로 울리는 테스트 알람. 달력과 상관없고, 근무 알람 목록에는 들어가지 않는다. */
 object TestAlarm {
     private const val PREFS = "test_alarm"
     private const val REQUEST_CODE = 4242
@@ -50,17 +50,26 @@ object TestAlarm {
     /** 5초 테스트는 8초만 울리고, 나머지 테스트는 기본 30초 울린다. */
     fun ringMsFor(seconds: Int): Long = if (seconds == 5) 8_000L else RingService.RING_MS
 
+    /** 테스트할 알람음 (DAY / NIGHT). 마지막으로 고른 것을 기억한다. */
+    fun soundType(context: Context): ShiftType =
+        if (prefs(context).getString("sound_type", "DAY") == "NIGHT") ShiftType.NIGHT else ShiftType.DAY
+
+    fun setSoundType(context: Context, type: ShiftType) {
+        prefs(context).edit().putString("sound_type", if (type == ShiftType.NIGHT) "NIGHT" else "DAY").apply()
+    }
+
     fun schedule(context: Context, seconds: Int) {
         cancelPending(context)
         val ringMs = ringMsFor(seconds)
         val trigger = System.currentTimeMillis() + seconds * 1000L
-        val label = "${seconds}초 테스트"
+        val type = soundType(context)
+        val label = "${seconds}초 테스트 · ${if (type == ShiftType.NIGHT) "NIGHT" else "DAY"}"
         val fire = PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,
             RingService.intentFor(
                 context, label, "", test = true, ringMs = ringMs,
-                sound = AlarmSettings.soundOf(context, ShiftType.DAY),
+                sound = AlarmSettings.soundOf(context, type),
             ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

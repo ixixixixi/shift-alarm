@@ -143,20 +143,7 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    /** 알람음 이름: 파일이면 파일 이름, 기본 알람음이면 그 소리 이름 */
-    private fun soundName(type: ShiftType): String {
-        val raw = AlarmSettings.soundOf(this, type)
-        if (raw.isBlank()) return "휴대폰 기본 알람음"
-        val uri = Uri.parse(raw)
-        runCatching {
-            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0)?.let { name -> if (name.isNotBlank()) return name }
-            }
-        }
-        runCatching { RingtoneManager.getRingtone(this, uri)?.getTitle(this) }.getOrNull()
-            ?.let { if (it.isNotBlank()) return it }
-        return "고른 소리 (찾을 수 없으면 기본 알람음)"
-    }
+    private fun soundName(type: ShiftType): String = AlarmSettings.soundName(this, type)
 
     // ---------- 알람 켜기 / 끄기 ----------
 

@@ -94,6 +94,48 @@
                         android:layout_marginTop="4dp" />
                 </LinearLayout>
 
+                <!-- 어떤 알람음으로 테스트할지 -->
+                <TextView
+                    style="@style/Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="어떤 알람음으로 울릴까요?" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:divider="@drawable/space_8"
+                    android:orientation="horizontal"
+                    android:showDividers="middle">
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/testDayPick"
+                        style="@style/Btn.Soft"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:text="☀ DAY" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/testNightPick"
+                        style="@style/Btn.Soft"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:text="☾ NIGHT" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/testSoundName"
+                    style="@style/Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

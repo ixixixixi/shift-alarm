@@ -1,6 +1,9 @@
 package com.example.shiftalarm
 
 import android.content.Context
+import android.media.RingtoneManager
+import android.net.Uri
+import android.provider.OpenableColumns
 import java.time.LocalTime
 
 /** DAY / NIGHT 알람 시간을 저장한다. 기본값은 05:30 / 17:30. 앱을 다시 켜도 유지된다. */
@@ -22,6 +25,21 @@ object AlarmSettings {
     fun soundOf(context: Context, type: ShiftType): String = when (type) {
         ShiftType.NIGHT -> prefs(context).getString("night_sound", "").orEmpty()
         else -> prefs(context).getString("day_sound", "").orEmpty()
+    }
+
+    /** 알람음 이름: 파일이면 파일 이름, 기본 알람음이면 그 소리 이름 */
+    fun soundName(context: Context, type: ShiftType): String {
+        val raw = soundOf(context, type)
+        if (raw.isBlank()) return "휴대폰 기본 알람음"
+        val uri = Uri.parse(raw)
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0)?.let { name -> if (name.isNotBlank()) return name }
+            }
+        }
+        runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
+            ?.let { if (it.isNotBlank()) return it }
+        return "고른 소리 (찾을 수 없으면 기본 알람음)"
     }
 
     fun setSound(context: Context, type: ShiftType, uri: String) {

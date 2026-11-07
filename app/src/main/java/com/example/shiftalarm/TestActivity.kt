@@ -25,6 +25,9 @@ class TestActivity : AppCompatActivity() {
     private lateinit var testState: TextView
     private lateinit var testBig: TextView
     private lateinit var testSub: TextView
+    private lateinit var dayPick: TextView
+    private lateinit var nightPick: TextView
+    private lateinit var soundNow: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,6 +42,12 @@ class TestActivity : AppCompatActivity() {
         testBig = findViewById(R.id.testBig)
         testSub = findViewById(R.id.testSub)
 
+        dayPick = findViewById(R.id.testDayPick)
+        nightPick = findViewById(R.id.testNightPick)
+        soundNow = findViewById(R.id.testSoundName)
+        dayPick.setOnClickListener { pickSound(ShiftType.DAY) }
+        nightPick.setOnClickListener { pickSound(ShiftType.NIGHT) }
+
         findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
         findViewById<View>(R.id.test10Button).setOnClickListener { startTest(10) }
         findViewById<View>(R.id.test30Button).setOnClickListener { startTest(30) }
@@ -50,6 +59,7 @@ class TestActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        renderPick()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
     }
@@ -62,6 +72,25 @@ class TestActivity : AppCompatActivity() {
     private fun color(id: Int) = ContextCompat.getColor(this, id)
 
     // ---------- 테스트 알람 ----------
+
+    private fun pickSound(type: ShiftType) {
+        TestAlarm.setSoundType(this, type)
+        renderPick()
+    }
+
+    /** 고른 쪽은 진한 갈색 입체 버튼, 아닌 쪽은 테두리 버튼 */
+    private fun renderPick() {
+        val type = TestAlarm.soundType(this)
+        for ((btn, t) in listOf(dayPick to ShiftType.DAY, nightPick to ShiftType.NIGHT)) {
+            val on = t == type
+            btn.setBackgroundResource(if (on) R.drawable.btn_primary else R.drawable.btn_outline)
+            btn.setTextColor(if (on) color(android.R.color.white) else color(R.color.brown_dark))
+            btn.setPadding(0, 0, 0, if (on) dp(5) else 0)
+        }
+        soundNow.text = "울릴 소리: ${AlarmSettings.soundName(this, type)}"
+    }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun startTest(seconds: Int) {
         TestAlarm.schedule(this, seconds)
