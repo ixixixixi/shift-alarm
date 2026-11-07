@@ -13,7 +13,7 @@ import java.time.LocalTime
  * 전날이 NIGHT인 날 낮에 한 번 더 울린다. 근무 알람과 따로 등록·저장된다.
  * - 야간 첫날 후: 오늘도 NIGHT (야간과 야간 사이)  → 기본 13:00
  * - 야간 끝난 후: 오늘은 NIGHT가 아님 (보통 OFF)  → 기본 13:00
- * 오늘이 DAY면 울리지 않는다.
+ * 오늘이 DAY면 울리지 않는다. 전날 야간이 대근("NIGHT 대근")이면 울리지 않는다.
  */
 object WakeAlarm {
     const val ACTION_WAKE = "com.example.shiftalarm.ACTION_WAKE"
@@ -40,6 +40,8 @@ object WakeAlarm {
     /** 이 날 기상 알람이 필요한지. 필요 없으면 null */
     fun kindFor(yesterday: DayShift?, today: DayShift?): Kind? {
         if (yesterday?.type != ShiftType.NIGHT) return null
+        // 대근으로 들어간 야간 다음 날은 기상 알람을 걸지 않는다 (정규 야간 뒤에만)
+        if ("대근" in yesterday.title) return null
         return when (today?.type) {
             ShiftType.NIGHT -> Kind.BETWEEN
             ShiftType.DAY -> null      // 바로 주간 근무면 기상 알람은 의미 없다
