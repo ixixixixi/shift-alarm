@@ -9,6 +9,7 @@ import java.time.LocalDate
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == WakeAlarm.ACTION_WAKE) { onWake(context, intent); return }
         if (intent.action != AlarmScheduler.ACTION_FIRE) return
 
         val date = runCatching {
@@ -45,6 +46,29 @@ class AlarmReceiver : BroadcastReceiver() {
             timeText = scheduledAt.clock(),
             test = false,
             sound = AlarmSettings.soundOf(context, type),
+        )
+    }
+
+    /** 야간 뒤 기상 알람. 울리기 직전에 어제·오늘 근무를 다시 확인한다. */
+    private fun onWake(context: Context, intent: Intent) {
+        val date = runCatching { LocalDate.parse(intent.getStringExtra(WakeAlarm.EXTRA_DATE)) }.getOrNull() ?: return
+        val scheduledAt = intent.getLongExtra(WakeAlarm.EXTRA_SCHEDULED_AT, 0L)
+        WakeAlarm.forget(context, date)
+        ShiftWidget.updateAll(context)
+
+        if (WakeAlarm.isSkipped(context, date)) return
+        if (!AlarmSettings.wakeEnabled(context)) return
+        if (System.currentTimeMillis() - scheduledAt > LATE_LIMIT_MS) return
+
+        val shifts = ShiftCalendar.readShifts(context, date.minusDays(1), date)
+        val kind = WakeAlarm.kindFor(shifts[date.minusDays(1)], shifts[date]) ?: return
+
+        RingService.start(
+            context,
+            label = kind.label,
+            timeText = scheduledAt.clock(),
+            test = false,
+            sound = AlarmSettings.soundOf(context, ShiftType.NIGHT),
         )
     }
 

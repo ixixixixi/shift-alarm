@@ -58,6 +58,44 @@
                 android:textSize="18sp" />
         </LinearLayout>
 
+        <!-- 가운데: 야간 뒤 기상 알람. 누르면 그 기상 알람만 끄거나 다시 켠다 -->
+        <LinearLayout
+            android:id="@+id/rowWake"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="end"
+            android:minHeight="48dp"
+            android:orientation="vertical"
+            android:paddingStart="6dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="2dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/rowWakeTime"
+                style="@style/Jua"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="17sp" />
+
+            <TextView
+                android:id="@+id/rowWakeState"
+                style="@style/Body"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="@color/ok_bg"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
+                android:textSize="12sp" />
+        </LinearLayout>
+
         <!-- 오른쪽(시간·상태): 누르면 그 알람만 끄거나 다시 켠다 -->
         <LinearLayout
             android:id="@+id/rowRight"

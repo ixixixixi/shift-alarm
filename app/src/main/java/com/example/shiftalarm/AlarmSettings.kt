@@ -65,6 +65,27 @@ object AlarmSettings {
         ShiftType.OFF -> false
     }
 
+    // ---------- 야간 후 기상 알람 ----------
+    private val DEFAULT_WAKE: LocalTime = LocalTime.of(13, 0)
+
+    fun wakeOn(context: Context) = prefs(context).getBoolean("wake_on", true)
+    fun setWakeOn(context: Context, on: Boolean) = prefs(context).edit().putBoolean("wake_on", on).apply()
+
+    /** 전체 스위치와 기상 알람 스위치가 모두 켜져 있는지 */
+    fun wakeEnabled(context: Context) = allOn(context) && wakeOn(context)
+
+    fun wakeTime(context: Context, kind: WakeAlarm.Kind): LocalTime = when (kind) {
+        WakeAlarm.Kind.BETWEEN -> read(context, "wake_between", DEFAULT_WAKE)
+        WakeAlarm.Kind.AFTER -> read(context, "wake_after", DEFAULT_WAKE)
+    }
+
+    fun saveWake(context: Context, between: LocalTime, after: LocalTime) {
+        prefs(context).edit()
+            .putInt("wake_between_h", between.hour).putInt("wake_between_m", between.minute)
+            .putInt("wake_after_h", after.hour).putInt("wake_after_m", after.minute)
+            .apply()
+    }
+
     /** OFF는 알람이 없으므로 null */
     fun timeOf(context: Context, type: ShiftType): LocalTime? =
         when (type) {

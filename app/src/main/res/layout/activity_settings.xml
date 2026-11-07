@@ -157,6 +157,47 @@
                         android:layout_height="wrap_content"
                         android:contentDescription="NIGHT 알람 (야간)" />
                 </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/line_soft" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:minHeight="60dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/Jua"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="야간 후 기상 알람"
+                            android:textSize="18sp" />
+
+                        <TextView
+                            style="@style/Muted"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="야간 다음 날 자고 일어날 때 한 번 더 울려요"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/wakeSwitch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="야간 후 기상 알람" />
+                </LinearLayout>
             </LinearLayout>
 
             <include
@@ -165,6 +206,14 @@
 
             <include
                 android:id="@+id/nightCard"
+                layout="@layout/view_time_card" />
+
+            <include
+                android:id="@+id/wakeBetweenCard"
+                layout="@layout/view_time_card" />
+
+            <include
+                android:id="@+id/wakeAfterCard"
                 layout="@layout/view_time_card" />
 
             <androidx.appcompat.widget.AppCompatButton

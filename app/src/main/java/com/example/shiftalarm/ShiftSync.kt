@@ -24,7 +24,9 @@ object ShiftSync {
         if (!ShiftCalendar.hasPermission(context)) return
 
         val today = LocalDate.now()
-        val wanted = ShiftCalendar.readShifts(context, today, today.plusDays(DAYS_AHEAD))
+        // 어제 근무까지 읽어 둔다 (어제가 NIGHT면 오늘 낮에 기상 알람)
+        val withYesterday = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(DAYS_AHEAD))
+        val wanted = withYesterday.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(context)
         val now = System.currentTimeMillis()
 
@@ -88,5 +90,8 @@ object ShiftSync {
             }
             SyncLog.add(context, date, msg)
         }
+
+        // 3) 야간 뒤 기상 알람
+        WakeAlarm.sync(context, withYesterday, today, today.plusDays(DAYS_AHEAD))
     }
 }

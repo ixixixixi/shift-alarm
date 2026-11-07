@@ -21,6 +21,17 @@ data class AlarmRow(
     val skipped: Boolean = false,  // 사용자가 건너뛰기한 날
     val triggerMillis: Long? = null,
     val disabled: Boolean = false,  // 알람 설정에서 이 종류(DAY/NIGHT)를 껐다
+    val wake: WakeInfo? = null,     // 야간 뒤 기상 알람 (없는 날은 null)
+)
+
+/** 목록 줄 가운데에 보이는 기상 알람 */
+data class WakeInfo(
+    val kind: WakeAlarm.Kind,
+    val timeText: String,
+    val registered: Boolean,
+    val passed: Boolean,
+    val skipped: Boolean,
+    val disabled: Boolean,
 )
 
 /** 11/06 금 */
@@ -61,6 +72,7 @@ object ShiftLook {
 /** onToggle: "등록됨"/"꺼짐"을 눌렀을 때 (그 알람 끄기 / 다시 켜기) */
 class AlarmListAdapter(
     private val onToggle: (AlarmRow) -> Unit,
+    private val onWakeToggle: (AlarmRow) -> Unit = {},
 ) : RecyclerView.Adapter<AlarmListAdapter.Holder>() {
 
     private var rows: List<AlarmRow> = emptyList()
@@ -114,7 +126,37 @@ class AlarmListAdapter(
         holder.time.setTextColor(color(timeColor))
         holder.state.text = state
         holder.state.setTextColor(color(stateColor))
+        bindWake(holder, row, ::color)
     }
+
+    /** 가운데 "기상 13:00 / 등록됨" */
+    private fun bindWake(holder: Holder, row: AlarmRow, color: (Int) -> Int) {
+        val w = row.wake
+        if (w == null) {
+            holder.wake.visibility = View.GONE
+            return
+        }
+        holder.wake.visibility = View.VISIBLE
+        holder.wakeTime.text = "기상 ${w.timeText}"
+        val (timeColor, state, stateColor, bg) = when {
+            w.passed -> Quad4(R.color.muted, "지난 시각", R.color.muted, android.R.color.transparent)
+            w.disabled -> Quad4(R.color.muted, "설정에서 꺼짐", R.color.muted, android.R.color.transparent)
+            w.skipped -> Quad4(R.color.muted, "꺼짐", R.color.warn_fg, R.color.warn_bg)
+            w.registered -> Quad4(R.color.night_tag, "등록됨", R.color.ok_fg, R.color.ok_bg)
+            else -> Quad4(R.color.night_tag, "등록 안 됨", R.color.bad_fg, R.color.bad_bg)
+        }
+        holder.wakeTime.setTextColor(color(timeColor))
+        holder.wakeState.text = state
+        holder.wakeState.setTextColor(color(stateColor))
+        holder.wakeState.backgroundTintList = ColorStateList.valueOf(color(bg))
+        val tappable = !w.passed && !w.disabled
+        holder.wake.isClickable = tappable
+        holder.wake.isFocusable = tappable
+        holder.wake.setOnClickListener(if (tappable) View.OnClickListener { onWakeToggle(row) } else null)
+        holder.wake.contentDescription = "${row.date.md()} ${w.kind.label} ${w.timeText} $state"
+    }
+
+    private data class Quad4(val a: Int, val b: String, val c: Int, val d: Int)
 
     override fun getItemCount(): Int = rows.size
 
@@ -128,5 +170,8 @@ class AlarmListAdapter(
         val time: TextView = view.findViewById(R.id.rowTime)
         val state: TextView = view.findViewById(R.id.rowState)
         val right: View = view.findViewById(R.id.rowRight)
+        val wake: View = view.findViewById(R.id.rowWake)
+        val wakeTime: TextView = view.findViewById(R.id.rowWakeTime)
+        val wakeState: TextView = view.findViewById(R.id.rowWakeState)
     }
 }

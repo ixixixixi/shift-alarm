@@ -46,7 +46,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var skipButton: TextView
     private lateinit var emptyText: TextView
     private lateinit var alarmList: RecyclerView
-    private val listAdapter = AlarmListAdapter { row -> confirmToggle(row) }
+    private val listAdapter = AlarmListAdapter(
+        onToggle = { row -> confirmToggle(row) },
+        onWakeToggle = { row -> confirmWakeToggle(row) },
+    )
 
     /** 다음 근무 알람 (건너뛴 날 포함) */
     private var next: AlarmRow? = null
@@ -152,6 +155,33 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    /** 목록 가운데 기상 알람을 끌지 / 다시 켤지 */
+    private fun confirmWakeToggle(row: AlarmRow) {
+        val w = row.wake ?: return
+        val what = "${row.date.md()} (${row.date.dowKo()}) ${w.kind.label} ${w.timeText}"
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(if (w.skipped) "기상 알람을 다시 켤까요?" else "이 기상 알람을 끌까요?")
+            .setMessage(if (w.skipped) "$what 알람을 다시 켜요." else "$what 알람만 꺼요. 근무 알람은 그대로 울려요.")
+            .setPositiveButton(if (w.skipped) "다시 켜기" else "끄기") { _, _ ->
+                val app = applicationContext
+                Thread {
+                    WakeAlarm.setSkipped(app, row.date, !w.skipped)
+                    ShiftSync.sync(app)
+                    val snapshot = loadSnapshot(app)
+                    runOnUiThread {
+                        Toast.makeText(
+                            this,
+                            if (w.skipped) "${row.date.md()} 기상 알람을 다시 켰어요" else "${row.date.md()} 기상 알람을 껐어요",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        render(snapshot)
+                    }
+                }.start()
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
     /** 그날 알람 끄기(건너뛰기) / 다시 켜기 */
     private fun toggleSkip(row: AlarmRow) {
         val app = applicationContext
@@ -191,13 +221,31 @@ class MainActivity : AppCompatActivity() {
     private fun loadSnapshot(app: Context): Snapshot {
         val today = LocalDate.now()
         val now = System.currentTimeMillis()
-        val wanted = ShiftCalendar.readShifts(app, today, today.plusDays(ShiftSync.DAYS_AHEAD))
+        val withYesterday = ShiftCalendar.readShifts(app, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
+        val wanted = withYesterday.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(app)
         val skipped = SkipStore.all(app)
 
+        // 야간 뒤 기상 알람
+        fun wakeOf(date: LocalDate, shift: DayShift): WakeInfo? {
+            val kind = WakeAlarm.kindFor(withYesterday[date.minusDays(1)], shift) ?: return null
+            val time = WakeAlarm.storedTime(app, date) ?: AlarmSettings.wakeTime(app, kind)
+            return WakeInfo(
+                kind = kind,
+                timeText = time.hm(),
+                registered = WakeAlarm.isRegistered(app, date),
+                passed = AlarmScheduler.triggerMillis(date, time) <= now,
+                skipped = WakeAlarm.isSkipped(app, date),
+                disabled = !AlarmSettings.wakeEnabled(app),
+            )
+        }
+
         val rows = wanted.toSortedMap().map { (date, shift) ->
             if (shift.type == ShiftType.OFF) {
-                AlarmRow(date, shift.type, shift.title, null, registered = false, passed = false)
+                AlarmRow(
+                    date, shift.type, shift.title, null, registered = false, passed = false,
+                    wake = wakeOf(date, shift),
+                )
             } else {
                 // 등록된 알람의 시각을, 아니면 현재 설정 시각을 보여 준다
                 val time = stored[date]?.takeIf { it.type == shift.type }?.time
@@ -208,6 +256,7 @@ class MainActivity : AppCompatActivity() {
                 AlarmRow(
                     date, shift.type, shift.title, time?.hm(), registered, passed, date in skipped, trigger,
                     disabled = !AlarmSettings.isEnabled(app, shift.type),
+                    wake = wakeOf(date, shift),
                 )
             }
         }

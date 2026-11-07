@@ -27,6 +27,10 @@ class SettingsActivity : AppCompatActivity() {
     // 시간 선택창에서 고른 값. "저장하기"를 눌러야 실제로 저장된다.
     private lateinit var draftDay: LocalTime
     private lateinit var draftNight: LocalTime
+    private lateinit var draftWakeBetween: LocalTime
+    private lateinit var draftWakeAfter: LocalTime
+    private lateinit var wakeBetweenCard: View
+    private lateinit var wakeAfterCard: View
 
     private lateinit var dayCard: View
     private lateinit var nightCard: View
@@ -46,6 +50,14 @@ class SettingsActivity : AppCompatActivity() {
 
         setupCard(dayCard, ShiftType.DAY, "DAY 알람")
         setupCard(nightCard, ShiftType.NIGHT, "NIGHT 알람")
+        wakeBetweenCard = findViewById(R.id.wakeBetweenCard)
+        wakeAfterCard = findViewById(R.id.wakeAfterCard)
+        setupCard(wakeBetweenCard, ShiftType.NIGHT, "야간 첫날 후 기상 (야간 사이)")
+        setupCard(wakeAfterCard, ShiftType.OFF, "야간 끝난 후 기상")
+        draftWakeBetween = AlarmSettings.wakeTime(this, WakeAlarm.Kind.BETWEEN)
+        draftWakeAfter = AlarmSettings.wakeTime(this, WakeAlarm.Kind.AFTER)
+        wakeBetweenCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickWake(WakeAlarm.Kind.BETWEEN) }
+        wakeAfterCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickWake(WakeAlarm.Kind.AFTER) }
 
         draftDay = AlarmSettings.dayTime(this)
         draftNight = AlarmSettings.nightTime(this)
@@ -150,21 +162,25 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var allSwitch: MaterialSwitch
     private lateinit var daySwitch: MaterialSwitch
     private lateinit var nightSwitch: MaterialSwitch
+    private lateinit var wakeSwitch: MaterialSwitch
 
     private fun setupSwitches() {
         allSwitch = findViewById(R.id.allSwitch)
         daySwitch = findViewById(R.id.daySwitch)
         nightSwitch = findViewById(R.id.nightSwitch)
+        wakeSwitch = findViewById(R.id.wakeSwitch)
         val brown = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
             intArrayOf(color(R.color.brown), color(R.color.line)),
         )
-        listOf(allSwitch, daySwitch, nightSwitch).forEach { it.trackTintList = brown }
+        listOf(allSwitch, daySwitch, nightSwitch, wakeSwitch).forEach { it.trackTintList = brown }
 
         allSwitch.isChecked = AlarmSettings.allOn(this)
         daySwitch.isChecked = AlarmSettings.dayOn(this)
         nightSwitch.isChecked = AlarmSettings.nightOn(this)
+        wakeSwitch.isChecked = AlarmSettings.wakeOn(this)
         renderSwitches()
+        setupWakeSwitch()
 
         // 스위치는 "저장하기" 없이 바로 적용된다
         allSwitch.setOnCheckedChangeListener { _, on ->
@@ -181,6 +197,13 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupWakeSwitch() {
+        wakeSwitch.setOnCheckedChangeListener { _, on ->
+            AlarmSettings.setWakeOn(this, on)
+            applySwitch(if (on) "야간 후 기상 알람을 켰어요" else "야간 후 기상 알람을 껐어요. 예약된 기상 알람도 지웠어요")
+        }
+    }
+
     private fun applySwitch(message: String) {
         renderSwitches()
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
@@ -193,10 +216,14 @@ class SettingsActivity : AppCompatActivity() {
         val all = AlarmSettings.allOn(this)
         daySwitch.isEnabled = all
         nightSwitch.isEnabled = all
+        wakeSwitch.isEnabled = all
         findViewById<TextView>(R.id.allSub).text =
             if (all) "DAY · NIGHT 알람 모두" else "꺼져 있어요. 어떤 알람도 울리지 않아요"
         dayCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.DAY)) 1f else 0.45f
         nightCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.NIGHT)) 1f else 0.45f
+        val wakeAlpha = if (AlarmSettings.wakeEnabled(this)) 1f else 0.45f
+        wakeBetweenCard.alpha = wakeAlpha
+        wakeAfterCard.alpha = wakeAlpha
     }
 
     // ---------- 알람 시간 ----------
@@ -217,10 +244,30 @@ class SettingsActivity : AppCompatActivity() {
         picker.show(supportFragmentManager, if (isDay) "day_picker" else "night_picker")
     }
 
+    private fun pickWake(kind: WakeAlarm.Kind) {
+        val current = if (kind == WakeAlarm.Kind.BETWEEN) draftWakeBetween else draftWakeAfter
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(current.hour)
+            .setMinute(current.minute)
+            .setTitleText(kind.label + " 시간")
+            .build()
+        picker.addOnPositiveButtonClickListener {
+            val picked = LocalTime.of(picker.hour, picker.minute)
+            if (kind == WakeAlarm.Kind.BETWEEN) draftWakeBetween = picked else draftWakeAfter = picked
+            renderTimes()
+        }
+        picker.show(supportFragmentManager, "wake_picker_${kind.name}")
+    }
+
     private fun renderTimes() {
         dayCard.findViewById<TextView>(R.id.timeValue).text = draftDay.hm()
         nightCard.findViewById<TextView>(R.id.timeValue).text = draftNight.hm()
-        val unsaved = draftDay != AlarmSettings.dayTime(this) || draftNight != AlarmSettings.nightTime(this)
+        wakeBetweenCard.findViewById<TextView>(R.id.timeValue).text = draftWakeBetween.hm()
+        wakeAfterCard.findViewById<TextView>(R.id.timeValue).text = draftWakeAfter.hm()
+        val wakeUnsaved = draftWakeBetween != AlarmSettings.wakeTime(this, WakeAlarm.Kind.BETWEEN) ||
+            draftWakeAfter != AlarmSettings.wakeTime(this, WakeAlarm.Kind.AFTER)
+        val unsaved = wakeUnsaved || draftDay != AlarmSettings.dayTime(this) || draftNight != AlarmSettings.nightTime(this)
         if (unsaved) {
             saveNote.text = "아직 저장하지 않았어요. \"저장하기\"를 눌러야 적용돼요."
             saveNote.setTextColor(color(R.color.brown))
@@ -233,6 +280,7 @@ class SettingsActivity : AppCompatActivity() {
     /** 저장 후 바로 재동기화. 이미 등록된 알람도 새 시간으로 다시 걸린다. */
     private fun saveTimes() {
         AlarmSettings.save(this, draftDay, draftNight)
+        AlarmSettings.saveWake(this, draftWakeBetween, draftWakeAfter)
         renderTimes()
         Toast.makeText(this, "저장했어요. 알람을 새 시간으로 맞출게요", Toast.LENGTH_SHORT).show()
         val app = applicationContext
