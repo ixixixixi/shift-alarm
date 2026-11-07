@@ -65,6 +65,12 @@ object WakeAlarm {
 
     fun isSkipped(c: Context, date: LocalDate) = !isActive(c, date)
 
+    /** 날짜별로 따로 켜고 끈 것을 모두 지운다 (설정 스위치를 바꾸면 모든 날이 스위치를 따른다) */
+    fun clearOverrides(c: Context) {
+        skips(c).edit().clear().apply()
+        forcedOn(c).edit().clear().apply()
+    }
+
     /** 이 날만 켜기 / 끄기 */
     fun setActive(c: Context, date: LocalDate, on: Boolean) {
         val key = date.toString()

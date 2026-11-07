@@ -194,6 +194,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun setupWakeSwitch() {
         wakeSwitch.setOnCheckedChangeListener { _, on ->
             AlarmSettings.setWakeOn(this, on)
+            WakeAlarm.clearOverrides(this)   // 스위치를 켜면 모든 날 켜짐, 끄면 모든 날 꺼짐. 그다음 목록에서 날짜별로 바꿀 수 있다
             applySwitch(if (on) "야간 후 기상 알람을 켰어요" else "야간 후 기상 알람을 껐어요. 예약된 기상 알람도 지웠어요")
         }
     }

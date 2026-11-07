@@ -188,7 +188,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="끄면 목록에서 따로 켠 날만 울려요"
+                            android:text="켜고 끄면 모든 날에 적용돼요. 그다음 목록에서 날짜별로 바꿀 수 있어요"
                             android:textSize="12sp" />
                     </LinearLayout>
 
