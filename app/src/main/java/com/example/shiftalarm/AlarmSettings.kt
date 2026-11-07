@@ -74,16 +74,16 @@ object AlarmSettings {
     /** 전체 스위치와 기상 알람 스위치가 모두 켜져 있는지 (날짜별로 따로 켠 날은 WakeAlarm.isActive) */
     fun wakeEnabled(context: Context) = allOn(context) && wakeOn(context)
 
-    fun wakeTime(context: Context, kind: WakeAlarm.Kind): LocalTime = when (kind) {
-        WakeAlarm.Kind.BETWEEN -> read(context, "wake_between", DEFAULT_WAKE)
-        WakeAlarm.Kind.AFTER -> read(context, "wake_after", DEFAULT_WAKE)
+    /** 야간 후 기상 시간 (야간 사이 / 야간 끝난 날 모두 같은 시간). 예전에 따로 저장한 값이 있으면 그것을 쓴다. */
+    fun wakeTime(context: Context): LocalTime {
+        val old = if (prefs(context).contains("wake_between_h")) read(context, "wake_between", DEFAULT_WAKE) else DEFAULT_WAKE
+        return read(context, "wake", old)
     }
 
-    fun saveWake(context: Context, between: LocalTime, after: LocalTime) {
-        prefs(context).edit()
-            .putInt("wake_between_h", between.hour).putInt("wake_between_m", between.minute)
-            .putInt("wake_after_h", after.hour).putInt("wake_after_m", after.minute)
-            .apply()
+    fun wakeTime(context: Context, @Suppress("UNUSED_PARAMETER") kind: WakeAlarm.Kind): LocalTime = wakeTime(context)
+
+    fun saveWake(context: Context, time: LocalTime) {
+        prefs(context).edit().putInt("wake_h", time.hour).putInt("wake_m", time.minute).apply()
     }
 
     /** OFF는 알람이 없으므로 null */

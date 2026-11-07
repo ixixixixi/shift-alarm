@@ -22,7 +22,7 @@ object WakeAlarm {
     const val EXTRA_SCHEDULED_AT = "scheduledAt"
 
     /** BETWEEN: 야간과 야간 사이, AFTER: 마지막 야간 다음 날 */
-    enum class Kind(val label: String) { BETWEEN("야간 첫날 후 기상"), AFTER("야간 끝난 후 기상") }
+    enum class Kind(val label: String) { BETWEEN("야간 후 기상"), AFTER("야간 후 기상") }
 
     private const val STORE = "wake_alarms"
     private const val SKIPS = "wake_skips"

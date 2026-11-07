@@ -209,11 +209,7 @@
                 layout="@layout/view_time_card" />
 
             <include
-                android:id="@+id/wakeBetweenCard"
-                layout="@layout/view_time_card" />
-
-            <include
-                android:id="@+id/wakeAfterCard"
+                android:id="@+id/wakeCard"
                 layout="@layout/view_time_card" />
 
             <androidx.appcompat.widget.AppCompatButton

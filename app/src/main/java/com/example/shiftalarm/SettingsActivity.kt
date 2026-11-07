@@ -27,10 +27,8 @@ class SettingsActivity : AppCompatActivity() {
     // 시간 선택창에서 고른 값. "저장하기"를 눌러야 실제로 저장된다.
     private lateinit var draftDay: LocalTime
     private lateinit var draftNight: LocalTime
-    private lateinit var draftWakeBetween: LocalTime
-    private lateinit var draftWakeAfter: LocalTime
-    private lateinit var wakeBetweenCard: View
-    private lateinit var wakeAfterCard: View
+    private lateinit var draftWake: LocalTime
+    private lateinit var wakeCard: View
 
     private lateinit var dayCard: View
     private lateinit var nightCard: View
@@ -50,14 +48,10 @@ class SettingsActivity : AppCompatActivity() {
 
         setupCard(dayCard, ShiftType.DAY, "DAY 알람")
         setupCard(nightCard, ShiftType.NIGHT, "NIGHT 알람")
-        wakeBetweenCard = findViewById(R.id.wakeBetweenCard)
-        wakeAfterCard = findViewById(R.id.wakeAfterCard)
-        setupCard(wakeBetweenCard, ShiftType.NIGHT, "야간 첫날 후 기상 (야간 사이)")
-        setupCard(wakeAfterCard, ShiftType.OFF, "야간 끝난 후 기상")
-        draftWakeBetween = AlarmSettings.wakeTime(this, WakeAlarm.Kind.BETWEEN)
-        draftWakeAfter = AlarmSettings.wakeTime(this, WakeAlarm.Kind.AFTER)
-        wakeBetweenCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickWake(WakeAlarm.Kind.BETWEEN) }
-        wakeAfterCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickWake(WakeAlarm.Kind.AFTER) }
+        wakeCard = findViewById(R.id.wakeCard)
+        setupCard(wakeCard, ShiftType.NIGHT, "야간 후 기상")
+        draftWake = AlarmSettings.wakeTime(this)
+        wakeCard.findViewById<View>(R.id.timeChange).setOnClickListener { pickWake() }
 
         draftDay = AlarmSettings.dayTime(this)
         draftNight = AlarmSettings.nightTime(this)
@@ -223,8 +217,7 @@ class SettingsActivity : AppCompatActivity() {
         nightCard.alpha = if (AlarmSettings.isEnabled(this, ShiftType.NIGHT)) 1f else 0.45f
         // 스위치를 꺼도 따로 켠 날은 이 시간으로 울리므로, 전체 알람이 꺼졌을 때만 흐리게
         val wakeAlpha = if (AlarmSettings.allOn(this)) 1f else 0.45f
-        wakeBetweenCard.alpha = wakeAlpha
-        wakeAfterCard.alpha = wakeAlpha
+        wakeCard.alpha = wakeAlpha
     }
 
     // ---------- 알람 시간 ----------
@@ -245,29 +238,27 @@ class SettingsActivity : AppCompatActivity() {
         picker.show(supportFragmentManager, if (isDay) "day_picker" else "night_picker")
     }
 
-    private fun pickWake(kind: WakeAlarm.Kind) {
-        val current = if (kind == WakeAlarm.Kind.BETWEEN) draftWakeBetween else draftWakeAfter
+    private fun pickWake() {
+        val current = draftWake
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(TimeFormat.CLOCK_24H)
             .setHour(current.hour)
             .setMinute(current.minute)
-            .setTitleText(kind.label + " 시간")
+            .setTitleText("야간 후 기상 시간")
             .build()
         picker.addOnPositiveButtonClickListener {
             val picked = LocalTime.of(picker.hour, picker.minute)
-            if (kind == WakeAlarm.Kind.BETWEEN) draftWakeBetween = picked else draftWakeAfter = picked
+            draftWake = picked
             renderTimes()
         }
-        picker.show(supportFragmentManager, "wake_picker_${kind.name}")
+        picker.show(supportFragmentManager, "wake_picker")
     }
 
     private fun renderTimes() {
         dayCard.findViewById<TextView>(R.id.timeValue).text = draftDay.hm()
         nightCard.findViewById<TextView>(R.id.timeValue).text = draftNight.hm()
-        wakeBetweenCard.findViewById<TextView>(R.id.timeValue).text = draftWakeBetween.hm()
-        wakeAfterCard.findViewById<TextView>(R.id.timeValue).text = draftWakeAfter.hm()
-        val wakeUnsaved = draftWakeBetween != AlarmSettings.wakeTime(this, WakeAlarm.Kind.BETWEEN) ||
-            draftWakeAfter != AlarmSettings.wakeTime(this, WakeAlarm.Kind.AFTER)
+        wakeCard.findViewById<TextView>(R.id.timeValue).text = draftWake.hm()
+        val wakeUnsaved = draftWake != AlarmSettings.wakeTime(this)
         val unsaved = wakeUnsaved || draftDay != AlarmSettings.dayTime(this) || draftNight != AlarmSettings.nightTime(this)
         if (unsaved) {
             saveNote.text = "아직 저장하지 않았어요. \"저장하기\"를 눌러야 적용돼요."
@@ -281,7 +272,7 @@ class SettingsActivity : AppCompatActivity() {
     /** 저장 후 바로 재동기화. 이미 등록된 알람도 새 시간으로 다시 걸린다. */
     private fun saveTimes() {
         AlarmSettings.save(this, draftDay, draftNight)
-        AlarmSettings.saveWake(this, draftWakeBetween, draftWakeAfter)
+        AlarmSettings.saveWake(this, draftWake)
         renderTimes()
         Toast.makeText(this, "저장했어요. 알람을 새 시간으로 맞출게요", Toast.LENGTH_SHORT).show()
         val app = applicationContext
