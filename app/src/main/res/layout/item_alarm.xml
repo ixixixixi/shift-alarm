@@ -99,7 +99,7 @@
         <!-- 오른쪽(시간·상태): 누르면 그 알람만 끄거나 다시 켠다 -->
         <LinearLayout
             android:id="@+id/rowRight"
-            android:layout_width="wrap_content"
+            android:layout_width="96dp"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:gravity="end"
