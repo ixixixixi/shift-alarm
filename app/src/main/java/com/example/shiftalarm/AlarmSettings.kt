@@ -22,10 +22,15 @@ object AlarmSettings {
     // ---------- 알람음 ----------
     // 저장값은 소리 주소(URI) 문자열. 빈 값이면 휴대폰 기본 알람음.
 
-    fun soundOf(context: Context, type: ShiftType): String = when (type) {
-        ShiftType.NIGHT -> prefs(context).getString("night_sound", "").orEmpty()
-        else -> prefs(context).getString("day_sound", "").orEmpty()
+    // 알람음 칸은 세 개: DAY / NIGHT / WAKE UP(야간 후 기상). WAKE UP 칸은 ShiftType.OFF 자리를 쓴다.
+    private fun soundKey(type: ShiftType) = when (type) {
+        ShiftType.DAY -> "day_sound"
+        ShiftType.NIGHT -> "night_sound"
+        ShiftType.OFF -> "wake_sound"
     }
+
+    fun soundOf(context: Context, type: ShiftType): String =
+        prefs(context).getString(soundKey(type), "").orEmpty()
 
     /** 알람음 이름: 파일이면 파일 이름, 기본 알람음이면 그 소리 이름 */
     fun soundName(context: Context, type: ShiftType): String {
@@ -43,8 +48,7 @@ object AlarmSettings {
     }
 
     fun setSound(context: Context, type: ShiftType, uri: String) {
-        val key = if (type == ShiftType.NIGHT) "night_sound" else "day_sound"
-        prefs(context).edit().putString(key, uri).apply()
+        prefs(context).edit().putString(soundKey(type), uri).apply()
     }
 
     // ---------- 켜기 / 끄기 ----------

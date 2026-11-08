@@ -10,7 +10,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-/** 테스트 알람 화면: 5초/10초/30초 뒤에 울려 보고, 예약·울림·성공 상태를 보여 준다 */
+/** 테스트 알람 화면: 2초/5초 뒤에 울려 보고, 예약·울림·성공 상태를 보여 준다 */
 class TestActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -27,6 +27,7 @@ class TestActivity : AppCompatActivity() {
     private lateinit var testSub: TextView
     private lateinit var dayPick: TextView
     private lateinit var nightPick: TextView
+    private lateinit var wakePick: TextView
     private lateinit var soundNow: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,13 +45,14 @@ class TestActivity : AppCompatActivity() {
 
         dayPick = findViewById(R.id.testDayPick)
         nightPick = findViewById(R.id.testNightPick)
+        wakePick = findViewById(R.id.testWakePick)
+        wakePick.setOnClickListener { pickSound(ShiftType.OFF) }
         soundNow = findViewById(R.id.testSoundName)
         dayPick.setOnClickListener { pickSound(ShiftType.DAY) }
         nightPick.setOnClickListener { pickSound(ShiftType.NIGHT) }
 
+        findViewById<View>(R.id.test2Button).setOnClickListener { startTest(2) }
         findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
-        findViewById<View>(R.id.test10Button).setOnClickListener { startTest(10) }
-        findViewById<View>(R.id.test30Button).setOnClickListener { startTest(30) }
         findViewById<View>(R.id.testCancelButton).setOnClickListener {
             TestAlarm.cancel(this)
             renderTest()
@@ -81,7 +83,7 @@ class TestActivity : AppCompatActivity() {
     /** 고른 쪽은 진한 갈색 입체 버튼, 아닌 쪽은 테두리 버튼 */
     private fun renderPick() {
         val type = TestAlarm.soundType(this)
-        for ((btn, t) in listOf(dayPick to ShiftType.DAY, nightPick to ShiftType.NIGHT)) {
+        for ((btn, t) in listOf(dayPick to ShiftType.DAY, nightPick to ShiftType.NIGHT, wakePick to ShiftType.OFF)) {
             val on = t == type
             btn.setBackgroundResource(if (on) R.drawable.btn_primary else R.drawable.btn_outline)
             btn.setTextColor(if (on) color(android.R.color.white) else color(R.color.brown_dark))

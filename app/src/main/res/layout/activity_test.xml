@@ -125,6 +125,15 @@
                         android:layout_height="52dp"
                         android:layout_weight="1"
                         android:text="☾ NIGHT" />
+
+                    <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/testWakePick"
+                        style="@style/Btn.Soft"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:text="⏰ WAKE UP"
+                        android:textSize="15sp" />
                 </LinearLayout>
 
                 <TextView
@@ -145,28 +154,20 @@
                     android:showDividers="middle">
 
                     <androidx.appcompat.widget.AppCompatButton
+                        android:id="@+id/test2Button"
+                        style="@style/Btn.Soft"
+                        android:layout_width="0dp"
+                        android:layout_height="59dp"
+                        android:layout_weight="1"
+                        android:text="2초" />
+
+                    <androidx.appcompat.widget.AppCompatButton
                         android:id="@+id/test5Button"
                         style="@style/Btn.Soft"
                         android:layout_width="0dp"
                         android:layout_height="59dp"
                         android:layout_weight="1"
                         android:text="5초" />
-
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/test10Button"
-                        style="@style/Btn.Soft"
-                        android:layout_width="0dp"
-                        android:layout_height="59dp"
-                        android:layout_weight="1"
-                        android:text="10초" />
-
-                    <androidx.appcompat.widget.AppCompatButton
-                        android:id="@+id/test30Button"
-                        style="@style/Btn.Soft"
-                        android:layout_width="0dp"
-                        android:layout_height="59dp"
-                        android:layout_weight="1"
-                        android:text="30초" />
                 </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatButton

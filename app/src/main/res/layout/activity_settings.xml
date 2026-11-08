@@ -267,6 +267,15 @@
                 <include
                     android:id="@+id/nightSound"
                     layout="@layout/view_sound_row" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/line_soft" />
+
+                <include
+                    android:id="@+id/wakeSound"
+                    layout="@layout/view_sound_row" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

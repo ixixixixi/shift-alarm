@@ -17,7 +17,7 @@ data class TestState(
     enum class Status { IDLE, SCHEDULED, RINGING, SUCCESS, CANCELLED }
 }
 
-/** 5초/10초/30초 뒤에 DAY 또는 NIGHT 알람음으로 울리는 테스트 알람. 달력과 상관없고, 근무 알람 목록에는 들어가지 않는다. */
+/** 2초/5초 뒤에 DAY · NIGHT · WAKE UP 알람음으로 울리는 테스트 알람. 달력과 상관없고, 근무 알람 목록에는 들어가지 않는다. */
 object TestAlarm {
     private const val PREFS = "test_alarm"
     private const val REQUEST_CODE = 4242
@@ -47,15 +47,22 @@ object TestAlarm {
         } else s
     }
 
-    /** 5초 테스트는 8초만 울리고, 나머지 테스트는 기본 30초 울린다. */
-    fun ringMsFor(seconds: Int): Long = if (seconds == 5) 8_000L else RingService.RING_MS
+    /** 테스트는 모두 8초 동안 울린다. */
+    fun ringMsFor(@Suppress("UNUSED_PARAMETER") seconds: Int): Long = 8_000L
 
-    /** 테스트할 알람음 (DAY / NIGHT). 마지막으로 고른 것을 기억한다. */
+    /** 테스트할 알람음 (DAY / NIGHT / OFF = WAKE UP). 마지막으로 고른 것을 기억한다. */
     fun soundType(context: Context): ShiftType =
-        if (prefs(context).getString("sound_type", "DAY") == "NIGHT") ShiftType.NIGHT else ShiftType.DAY
+        runCatching { ShiftType.valueOf(prefs(context).getString("sound_type", "DAY") ?: "DAY") }
+            .getOrDefault(ShiftType.DAY)
+
+    fun soundTypeName(type: ShiftType) = when (type) {
+        ShiftType.DAY -> "DAY"
+        ShiftType.NIGHT -> "NIGHT"
+        ShiftType.OFF -> "WAKE UP"
+    }
 
     fun setSoundType(context: Context, type: ShiftType) {
-        prefs(context).edit().putString("sound_type", if (type == ShiftType.NIGHT) "NIGHT" else "DAY").apply()
+        prefs(context).edit().putString("sound_type", type.name).apply()
     }
 
     fun schedule(context: Context, seconds: Int) {
@@ -63,7 +70,7 @@ object TestAlarm {
         val ringMs = ringMsFor(seconds)
         val trigger = System.currentTimeMillis() + seconds * 1000L
         val type = soundType(context)
-        val label = "${seconds}초 테스트 · ${if (type == ShiftType.NIGHT) "NIGHT" else "DAY"}"
+        val label = "${seconds}초 테스트 · ${soundTypeName(type)}"
         val fire = PendingIntent.getForegroundService(
             context,
             REQUEST_CODE,

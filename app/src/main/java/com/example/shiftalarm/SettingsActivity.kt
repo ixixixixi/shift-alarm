@@ -80,7 +80,7 @@ class SettingsActivity : AppCompatActivity() {
 
     // ---------- 알람음 ----------
 
-    /** 지금 고르고 있는 알람음이 DAY인지 NIGHT인지 */
+    /** 지금 고르고 있는 알람음 칸 (DAY / NIGHT / OFF = WAKE UP) */
     private var soundTarget = ShiftType.DAY
 
     // 휴대폰 기본 알람음 목록 (미리 들어 보고 고르는 시스템 화면)
@@ -109,16 +109,16 @@ class SettingsActivity : AppCompatActivity() {
         }
 
     private fun setupSounds() {
-        for ((rowId, type) in listOf(R.id.daySound to ShiftType.DAY, R.id.nightSound to ShiftType.NIGHT)) {
+        for ((rowId, type) in SOUND_ROWS) {
             val row = findViewById<View>(rowId)
+            val wake = type == ShiftType.OFF
             row.findViewById<View>(R.id.soundTile).backgroundTintList =
-                ColorStateList.valueOf(color(ShiftLook.tint(type)))
+                ColorStateList.valueOf(color(if (wake) R.color.night_tint else ShiftLook.tint(type)))
             row.findViewById<ImageView>(R.id.soundIcon).apply {
-                setImageResource(ShiftLook.icon(type))
-                imageTintList = ColorStateList.valueOf(color(ShiftLook.fg(type)))
+                setImageResource(if (wake) R.drawable.ic_alarm else ShiftLook.icon(type))
+                imageTintList = ColorStateList.valueOf(color(if (wake) R.color.night_fg else ShiftLook.fg(type)))
             }
-            row.findViewById<TextView>(R.id.soundLabel).text =
-                if (type == ShiftType.DAY) "DAY 알람음" else "NIGHT 알람음"
+            row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
             row.findViewById<View>(R.id.soundFile).setOnClickListener {
                 soundTarget = type
@@ -135,7 +135,7 @@ class SettingsActivity : AppCompatActivity() {
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, if (type == ShiftType.DAY) "DAY 알람음" else "NIGHT 알람음")
+            .putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, soundLabel(type))
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)   // 무음은 고를 수 없게
             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, current)
@@ -143,8 +143,20 @@ class SettingsActivity : AppCompatActivity() {
             .onFailure { Toast.makeText(this, "알람음 목록을 열 수 없어요", Toast.LENGTH_SHORT).show() }
     }
 
+    private val SOUND_ROWS = listOf(
+        R.id.daySound to ShiftType.DAY,
+        R.id.nightSound to ShiftType.NIGHT,
+        R.id.wakeSound to ShiftType.OFF,
+    )
+
+    private fun soundLabel(type: ShiftType) = when (type) {
+        ShiftType.DAY -> "DAY 알람음"
+        ShiftType.NIGHT -> "NIGHT 알람음"
+        ShiftType.OFF -> "WAKE UP 알람음 (야간 후 기상)"
+    }
+
     private fun renderSounds() {
-        for ((rowId, type) in listOf(R.id.daySound to ShiftType.DAY, R.id.nightSound to ShiftType.NIGHT)) {
+        for ((rowId, type) in SOUND_ROWS) {
             findViewById<View>(rowId).findViewById<TextView>(R.id.soundName).text = soundName(type)
         }
     }
