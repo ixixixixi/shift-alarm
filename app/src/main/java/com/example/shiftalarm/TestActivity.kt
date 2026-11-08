@@ -1,5 +1,8 @@
 package com.example.shiftalarm
 
+import android.content.Intent
+import android.provider.AlarmClock
+import android.widget.Toast
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
@@ -51,6 +54,9 @@ class TestActivity : AppCompatActivity() {
         dayPick.setOnClickListener { pickSound(ShiftType.DAY) }
         nightPick.setOnClickListener { pickSound(ShiftType.NIGHT) }
 
+        findViewById<View>(R.id.testYouTubeMusic).setOnClickListener { testStreaming("YouTube Music") }
+        findViewById<View>(R.id.testSpotify).setOnClickListener { testStreaming("Spotify") }
+
         findViewById<View>(R.id.test2Button).setOnClickListener { startTest(2) }
         findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
         findViewById<View>(R.id.testCancelButton).setOnClickListener {
@@ -69,6 +75,21 @@ class TestActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(ticker)
         super.onPause()
+    }
+
+    private fun testStreaming(service: String) {
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("$service 테스트")
+            .setMessage("Google 시계에서 $service 음악을 선택하고 별도 테스트 알람을 직접 만들어 확인하세요. 2초/5초 테스트는 로컬 알람음 전용이며, Google 시계 알람은 따로 울릴 수 있으니 테스트 후 삭제하세요.")
+            .setNegativeButton("취소", null)
+            .setPositiveButton("Google 시계 열기") { _, _ ->
+                val intent = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
+                    ?: Intent(AlarmClock.ACTION_SHOW_ALARMS).setPackage("com.google.android.deskclock")
+                runCatching { startActivity(intent) }.onFailure {
+                    Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 
     private fun color(id: Int) = ContextCompat.getColor(this, id)
