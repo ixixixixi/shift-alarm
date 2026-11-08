@@ -185,15 +185,25 @@ class SettingsActivity : AppCompatActivity() {
             }
             row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
             val musicButton = row.findViewById<TextView>(R.id.soundMusicService)
-            if (type == ShiftType.OFF) {
-                musicButton.visibility = View.GONE
-            } else {
-                musicButton.visibility = View.VISIBLE
-                musicButton.text = if (type == ShiftType.DAY)
-                    "YouTube Music · Google 시계에서 설정"
-                else "Spotify · Google 시계에서 설정"
-                musicButton.setOnClickListener { openGoogleClock(type) }
-                musicButton.setOnLongClickListener { testGoogleClockAlarm(type); true }
+            musicButton.visibility = View.VISIBLE
+            fun updateMusicLabel() {
+                val service = selectedMusicService(type)
+                musicButton.text = "$service · Google 시계에서 설정 / 변경"
+            }
+            updateMusicLabel()
+            musicButton.setOnClickListener {
+                val choices = arrayOf("YouTube Music", "Spotify")
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("${soundLabel(type)} · 음악 서비스 선택")
+                    .setSingleChoiceItems(choices, choices.indexOf(selectedMusicService(type))) { dialog, which ->
+                        getSharedPreferences("music_service_shortcuts", MODE_PRIVATE)
+                            .edit().putString(type.name, choices[which]).apply()
+                        updateMusicLabel()
+                        dialog.dismiss()
+                        openGoogleClock(type)
+                    }
+                    .setNegativeButton("취소", null)
+                    .show()
             }
             row.findViewById<View>(R.id.soundPreview).setOnClickListener { togglePreview(type) }
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
@@ -207,52 +217,29 @@ class SettingsActivity : AppCompatActivity() {
         renderSounds()
     }
 
-    /** Google 시계는 스트리밍 음악 알람을 자체 관리한다. shift-alarm 예약은 변경하지 않는다. */
+    private fun selectedMusicService(type: ShiftType): String {
+        val default = when (type) {
+            ShiftType.DAY -> "YouTube Music"
+            ShiftType.NIGHT -> "Spotify"
+            ShiftType.OFF -> "YouTube Music"
+        }
+        return getSharedPreferences("music_service_shortcuts", MODE_PRIVATE)
+            .getString(type.name, default) ?: default
+    }
+
+    /** Google Clock owns its streaming alarm; local shift alarms are not modified. */
     private fun openGoogleClock(type: ShiftType) {
         stopPreview()
-        val service = if (type == ShiftType.DAY) "YouTube Music" else "Spotify"
+        val service = selectedMusicService(type)
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("$service · Google 시계")
-            .setMessage("Google 시계에서 $service 음악을 선택할 수 있어요. 다만 이 설정은 shift-alarm의 알람음에 자동 적용되지 않으며, Google 시계에서 별도 알람을 만들면 두 알람이 동시에 울릴 수 있습니다. 버튼을 길게 누르면 알람 생성 실험을 할 수 있습니다.")
+            .setMessage("Google 시계에서 $service 탭을 선택해 음악 알람을 직접 설정하세요. 이 설정은 shift-alarm의 알람음에 자동 적용되지 않습니다. 별도 알람을 만들면 중복으로 울릴 수 있어요.")
             .setNegativeButton("취소", null)
             .setPositiveButton("Google 시계 열기") { _, _ ->
                 val launch = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
                     ?: Intent(AlarmClock.ACTION_SHOW_ALARMS).setPackage("com.google.android.deskclock")
                 runCatching { startActivity(launch) }.onFailure {
-                    Toast.makeText(this, "Google 시계를 열 수 없어요. Google 시계 앱이 활성화되어 있는지 확인해 주세요.", Toast.LENGTH_LONG).show()
-                }
-            }
-            .show()
-    }
-
-    /** 실험 전용: 버튼을 길게 누르면 Google 시계에 알람 설정 화면을 요청한다. */
-    private fun testGoogleClockAlarm(type: ShiftType) {
-        val time = if (type == ShiftType.DAY) AlarmSettings.dayTime(this) else AlarmSettings.nightTime(this)
-        val label = if (type == ShiftType.DAY) "DAY YouTube Music 테스트" else "NIGHT Spotify 테스트"
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Google 시계 알람 생성 실험")
-            .setMessage("$label · ${time.hm()}\n\n이 버튼은 Google 시계에 별도 알람 생성을 요청합니다. 스트리밍 음악은 Google 시계에서 직접 선택해야 하며, shift-alarm 알람과 동시에 울릴 수 있습니다. 테스트 후 Google 시계에서 생성된 알람을 직접 삭제하세요.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("실험 알람 만들기") { _, _ ->
-                val intent = Intent(AlarmClock.ACTION_SET_ALARM)
-                    .setPackage("com.google.android.deskclock")
-                    .putExtra(AlarmClock.EXTRA_HOUR, time.hour)
-                    .putExtra(AlarmClock.EXTRA_MINUTES, time.minute)
-                    .putExtra(AlarmClock.EXTRA_MESSAGE, label)
-                    .putExtra(AlarmClock.EXTRA_SKIP_UI, false)
-                runCatching { startActivity(intent) }.onFailure {
-                    // Some installed Clock apps expose a launcher but not a package-targeted SET_ALARM handler.
-                    // Let the user explicitly select a compatible clock; never silently target Samsung Clock.
-                    val generic = Intent(intent).setPackage(null)
-                    runCatching {
-                        startActivity(Intent.createChooser(generic, "알람을 만들 시계 앱 선택"))
-                    }.onFailure {
-                        Toast.makeText(
-                            this,
-                            "알람 생성 요청을 처리할 시계 앱이 없어요. Google 시계에서 직접 알람을 만들어 주세요.",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                    Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
                 }
             }
             .show()
