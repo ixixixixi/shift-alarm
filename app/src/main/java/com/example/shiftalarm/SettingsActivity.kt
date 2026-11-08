@@ -233,7 +233,7 @@ class SettingsActivity : AppCompatActivity() {
         val service = selectedMusicService(type)
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("$service · Google 시계")
-            .setMessage("Google 시계에서 $service 탭을 선택해 음악 알람을 직접 설정하세요. 이 설정은 shift-alarm의 알람음에 자동 적용되지 않습니다. 별도 알람을 만들면 중복으로 울릴 수 있어요.")
+            .setMessage("Google 시계에서 $service 탭을 선택해 음악 알람을 직접 설정하세요. 현재 Google 시계의 재생 성공 여부를 확인할 수 없어 shift-alarm 백업 알람은 항상 예약대로 울립니다. Google 시계의 별도 음악 알람도 설정했다면 두 알람이 함께 울릴 수 있어요. 자동 전환이나 자동 종료 기능은 아직 지원하지 않습니다.")
             .setNegativeButton("취소", null)
             .setPositiveButton("Google 시계 열기") { _, _ ->
                 val launch = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
