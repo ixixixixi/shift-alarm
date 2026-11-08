@@ -241,7 +241,18 @@ class SettingsActivity : AppCompatActivity() {
                     .putExtra(AlarmClock.EXTRA_MESSAGE, label)
                     .putExtra(AlarmClock.EXTRA_SKIP_UI, false)
                 runCatching { startActivity(intent) }.onFailure {
-                    Toast.makeText(this, "Google 시계에 알람 요청을 전달하지 못했어요", Toast.LENGTH_LONG).show()
+                    // Some installed Clock apps expose a launcher but not a package-targeted SET_ALARM handler.
+                    // Let the user explicitly select a compatible clock; never silently target Samsung Clock.
+                    val generic = Intent(intent).setPackage(null)
+                    runCatching {
+                        startActivity(Intent.createChooser(generic, "알람을 만들 시계 앱 선택"))
+                    }.onFailure {
+                        Toast.makeText(
+                            this,
+                            "알람 생성 요청을 처리할 시계 앱이 없어요. Google 시계에서 직접 알람을 만들어 주세요.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }
             .show()
