@@ -13,6 +13,14 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Allow Android 11+ package visibility for the installed Google Clock app. -->
+    <queries>
+        <package android:name="com.google.android.deskclock" />
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ShiftAlarmApp"
         android:allowBackup="false"
