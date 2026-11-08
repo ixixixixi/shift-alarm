@@ -80,4 +80,12 @@
             android:layout_weight="1"
             android:text="음악 파일" />
     </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/soundPreview"
+        style="@style/Btn.Outline"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:text="▶ 미리듣기" />
 </LinearLayout>
