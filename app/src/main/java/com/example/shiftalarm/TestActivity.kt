@@ -1,6 +1,8 @@
 package com.example.shiftalarm
 
 import android.content.Intent
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import android.provider.AlarmClock
 import android.widget.Toast
 import android.content.res.ColorStateList
@@ -78,9 +80,11 @@ class TestActivity : AppCompatActivity() {
     }
 
     private fun testStreaming(service: String) {
+        val nextMinute = LocalDateTime.now().plusMinutes(1).withSecond(0).withNano(0)
+        val target = nextMinute.format(DateTimeFormatter.ofPattern("HH:mm"))
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("$service 테스트")
-            .setMessage("Google 시계에서 $service 음악을 선택하고 별도 테스트 알람을 직접 만들어 확인하세요. 2초/5초 테스트는 로컬 알람음 전용이며, Google 시계 알람은 따로 울릴 수 있으니 테스트 후 삭제하세요.")
+            .setTitle("$service 빠른 테스트")
+            .setMessage("Google 시계에서 $target 알람을 직접 만들고 $service 음악을 선택하세요. 다음 분까지 남은 시간만 기다리면 됩니다(최대 약 1분). 설정에 시간이 걸려 해당 분을 넘겼다면 그 다음 분으로 지정하세요.\\n\\n이 테스트는 Google 시계의 별도 알람이며, 2초/5초 버튼은 로컬 알람음만 테스트합니다. 테스트 후 Google 시계의 알람을 삭제하세요.")
             .setNegativeButton("취소", null)
             .setPositiveButton("Google 시계 열기") { _, _ ->
                 val intent = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
