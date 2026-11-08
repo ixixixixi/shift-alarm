@@ -234,7 +234,7 @@ class SettingsActivity : AppCompatActivity() {
         val label = if (type == ShiftType.DAY) "DAY YouTube Music 테스트" else "NIGHT Spotify 테스트"
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle("Google 시계 알람 생성 실험")
-            .setMessage("$label · ${time.hm()}\\n\\n이 버튼은 Google 시계에 별도 알람 생성을 요청합니다. 스트리밍 음악은 Google 시계에서 직접 선택해야 하며, shift-alarm 알람과 동시에 울릴 수 있습니다. 테스트 후 Google 시계에서 생성된 알람을 직접 삭제하세요.")
+            .setMessage("$label · ${time.hm()}\n\n이 버튼은 Google 시계에 별도 알람 생성을 요청합니다. 스트리밍 음악은 Google 시계에서 직접 선택해야 하며, shift-alarm 알람과 동시에 울릴 수 있습니다. 테스트 후 Google 시계에서 생성된 알람을 직접 삭제하세요.")
             .setNegativeButton("취소", null)
             .setPositiveButton("실험 알람 만들기") { _, _ ->
                 val intent = Intent(AlarmClock.ACTION_SET_ALARM)
