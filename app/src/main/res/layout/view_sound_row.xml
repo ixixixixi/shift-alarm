@@ -82,6 +82,15 @@
     </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/soundMusicService"
+        style="@style/Btn.Outline"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="8dp"
+        android:visibility="gone"
+        android:text="Google 시계에서 음악 설정" />
+
+    <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/soundPreview"
         style="@style/Btn.Outline"
         android:layout_width="match_parent"
