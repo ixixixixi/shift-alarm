@@ -145,6 +145,29 @@
                     android:ellipsize="end"
                     android:maxLines="1" />
 
+                <TextView
+                    style="@style/Muted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="스트리밍 음악 테스트 (Google 시계에서 별도 알람을 만들어 테스트)" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/testYouTubeMusic"
+                    style="@style/Btn.Outline"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="▶ YouTube Music 테스트 · Google 시계" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/testSpotify"
+                    style="@style/Btn.Outline"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="▶ Spotify 테스트 · Google 시계" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
