@@ -217,12 +217,9 @@ class SettingsActivity : AppCompatActivity() {
             .setNegativeButton("취소", null)
             .setPositiveButton("Google 시계 열기") { _, _ ->
                 val launch = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
-                if (launch != null) {
-                    runCatching { startActivity(launch) }.onFailure {
-                        Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
-                    }
-                } else {
-                    Toast.makeText(this, "Google 시계 앱을 설치해 주세요", Toast.LENGTH_LONG).show()
+                    ?: Intent(AlarmClock.ACTION_SHOW_ALARMS).setPackage("com.google.android.deskclock")
+                runCatching { startActivity(launch) }.onFailure {
+                    Toast.makeText(this, "Google 시계를 열 수 없어요. Google 시계 앱이 활성화되어 있는지 확인해 주세요.", Toast.LENGTH_LONG).show()
                 }
             }
             .show()
