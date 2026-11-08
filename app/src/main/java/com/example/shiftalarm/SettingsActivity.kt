@@ -3,6 +3,8 @@ package com.example.shiftalarm
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -78,6 +80,68 @@ class SettingsActivity : AppCompatActivity() {
         card.findViewById<TextView>(R.id.timeLabel).text = label
     }
 
+    private var previewPlayer: MediaPlayer? = null
+    private var previewTarget: ShiftType? = null
+    private val previewHandler = Handler(Looper.getMainLooper())
+    private val stopPreviewTask = Runnable { stopPreview() }
+
+    private fun stopPreview() {
+        previewHandler.removeCallbacks(stopPreviewTask)
+        previewPlayer?.let { player ->
+            runCatching { if (player.isPlaying) player.stop() }
+            runCatching { player.release() }
+        }
+        previewPlayer = null
+        previewTarget = null
+        if (::dayCard.isInitialized) renderPreviewButtons()
+    }
+
+    private fun renderPreviewButtons() {
+        for ((rowId, type) in SOUND_ROWS) {
+            findViewById<View>(rowId).findViewById<TextView>(R.id.soundPreview).text =
+                if (previewTarget == type) "■ 미리듣기 중지" else "▶ 미리듣기"
+        }
+    }
+
+    private fun togglePreview(type: ShiftType) {
+        if (previewTarget == type) { stopPreview(); return }
+        stopPreview()
+        val raw = AlarmSettings.soundOf(this, type)
+        val chosen = raw.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+        val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+        var usedFallback = false
+        for (uri in listOfNotNull(chosen, fallback).distinct()) {
+            val candidate = MediaPlayer()
+            val ok = runCatching {
+                candidate.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                candidate.setDataSource(this, uri)
+                candidate.isLooping = false
+                candidate.prepare()
+                candidate.setOnCompletionListener { stopPreview() }
+                candidate.start()
+            }.isSuccess
+            if (ok) {
+                previewPlayer = candidate
+                previewTarget = type
+                if (usedFallback) Toast.makeText(this, "선택한 파일을 열 수 없어 기본 알람음을 재생해요", Toast.LENGTH_LONG).show()
+                renderPreviewButtons()
+                previewHandler.postDelayed(stopPreviewTask, 10_000L)
+                return
+            }
+            runCatching { candidate.release() }
+            usedFallback = true
+        }
+        Toast.makeText(this, "알람음을 재생할 수 없어요. 파일과 기본 알람음을 확인해 주세요", Toast.LENGTH_LONG).show()
+    }
+
+    override fun onStop() {
+        stopPreview()
+        super.onStop()
+    }
+
     // ---------- 알람음 ----------
 
     /** 지금 고르고 있는 알람음 칸 (DAY / NIGHT / OFF = WAKE UP) */
@@ -119,8 +183,10 @@ class SettingsActivity : AppCompatActivity() {
                 imageTintList = ColorStateList.valueOf(color(if (wake) R.color.night_fg else ShiftLook.fg(type)))
             }
             row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
+            row.findViewById<View>(R.id.soundPreview).setOnClickListener { togglePreview(type) }
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
             row.findViewById<View>(R.id.soundFile).setOnClickListener {
+                stopPreview()
                 soundTarget = type
                 runCatching { fileLauncher.launch(arrayOf("audio/*")) }
                     .onFailure { Toast.makeText(this, "파일을 고를 수 있는 앱이 없어요", Toast.LENGTH_SHORT).show() }
@@ -130,6 +196,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun pickSystemSound(type: ShiftType) {
+        stopPreview()
         soundTarget = type
         val current = AlarmSettings.soundOf(this, type).takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
