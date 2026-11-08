@@ -438,7 +438,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="5초 · 10초 · 30초 뒤에 울려 보기" />
+                        android:text="2초 · 5초 뒤에 울려 보기" />
                 </LinearLayout>
 
                 <ImageView
