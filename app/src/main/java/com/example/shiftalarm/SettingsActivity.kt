@@ -183,21 +183,7 @@ class SettingsActivity : AppCompatActivity() {
                 imageTintList = ColorStateList.valueOf(color(if (wake) R.color.night_fg else ShiftLook.fg(type)))
             }
             row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
-            val randomButton = row.findViewById<TextView>(R.id.soundMusicService)
-            if (type == ShiftType.OFF) {
-                randomButton.visibility = View.VISIBLE
-                fun updateRandomLabel() {
-                    randomButton.text = if (AlarmSettings.isWakeRandom(this)) "✓ WAKE UP 시스템 알람음 랜덤" else "WAKE UP 시스템 알람음 랜덤 켜기"
-                }
-                updateRandomLabel()
-                randomButton.setOnClickListener {
-                    AlarmSettings.setWakeRandom(this, !AlarmSettings.isWakeRandom(this))
-                    updateRandomLabel()
-                    renderSounds()
-                }
-            } else {
-                randomButton.visibility = View.GONE
-            }
+            row.findViewById<View>(R.id.soundMusicService).visibility = View.GONE
             row.findViewById<View>(R.id.soundPreview).setOnClickListener { togglePreview(type) }
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
             row.findViewById<View>(R.id.soundFile).setOnClickListener {
