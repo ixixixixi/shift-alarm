@@ -192,7 +192,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             updateMusicLabel()
             musicButton.setOnClickListener {
-                val choices = arrayOf("YouTube Music", "Spotify")
+                val choices = if (type == ShiftType.OFF) arrayOf("YouTube Music", "Spotify", "시스템 알람음 랜덤") else arrayOf("YouTube Music", "Spotify")
                 androidx.appcompat.app.AlertDialog.Builder(this)
                     .setTitle("${soundLabel(type)} · 음악 서비스 선택")
                     .setSingleChoiceItems(choices, choices.indexOf(selectedMusicService(type))) { dialog, which ->
@@ -200,7 +200,9 @@ class SettingsActivity : AppCompatActivity() {
                             .edit().putString(type.name, choices[which]).apply()
                         updateMusicLabel()
                         dialog.dismiss()
-                        openGoogleClock(type)
+                        if (choices[which] == "시스템 알람음 랜덤") {
+                            Toast.makeText(this, "WAKE UP 알람이 울릴 때마다 시스템 알람음을 무작위로 선택해요", Toast.LENGTH_LONG).show()
+                        } else openGoogleClock(type)
                     }
                     .setNegativeButton("취소", null)
                     .show()
