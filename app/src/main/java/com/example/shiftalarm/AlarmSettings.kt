@@ -2,7 +2,6 @@ package com.example.shiftalarm
 
 import android.content.Context
 import android.media.RingtoneManager
-import kotlin.random.Random
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.time.LocalTime
@@ -52,11 +51,22 @@ object AlarmSettings {
         prefs(context).edit().putString(soundKey(type), uri).apply()
     }
 
-    /** Only WAKE UP supports a safe local random mode. Google Clock's private sounds are not accessible. */
+    /** 기상 알람만 시스템 알람음을 무작위로 고를 수 있다. */
+    fun isWakeRandom(context: Context): Boolean =
+        prefs(context).getBoolean("wake_random", false) ||
+            (prefs(context).getBoolean("wake_random_migrated", false).not() &&
+                context.getSharedPreferences("music_service_shortcuts", Context.MODE_PRIVATE)
+                    .getString(ShiftType.OFF.name, "") == "시스템 알람음 랜덤")
+
+    fun setWakeRandom(context: Context, enabled: Boolean) {
+        prefs(context).edit()
+            .putBoolean("wake_random", enabled)
+            .putBoolean("wake_random_migrated", true)
+            .apply()
+    }
+
     fun wakeSoundForRing(context: Context): String {
-        val mode = context.getSharedPreferences("music_service_shortcuts", Context.MODE_PRIVATE)
-            .getString(ShiftType.OFF.name, "")
-        if (mode != "시스템 알람음 랜덤") return soundOf(context, ShiftType.OFF)
+        if (!isWakeRandom(context)) return soundOf(context, ShiftType.OFF)
         return runCatching {
             val manager = RingtoneManager(context).apply { setType(RingtoneManager.TYPE_ALARM) }
             val cursor = manager.cursor
