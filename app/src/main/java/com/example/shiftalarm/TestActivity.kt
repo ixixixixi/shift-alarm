@@ -1,10 +1,5 @@
 package com.example.shiftalarm
 
-import android.content.Intent
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import android.provider.AlarmClock
-import android.widget.Toast
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
@@ -56,8 +51,6 @@ class TestActivity : AppCompatActivity() {
         dayPick.setOnClickListener { pickSound(ShiftType.DAY) }
         nightPick.setOnClickListener { pickSound(ShiftType.NIGHT) }
 
-        findViewById<View>(R.id.testYouTubeMusic).setOnClickListener { testStreaming("YouTube Music") }
-        findViewById<View>(R.id.testSpotify).setOnClickListener { testStreaming("Spotify") }
 
         findViewById<View>(R.id.test2Button).setOnClickListener { startTest(2) }
         findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
@@ -77,23 +70,6 @@ class TestActivity : AppCompatActivity() {
     override fun onPause() {
         handler.removeCallbacks(ticker)
         super.onPause()
-    }
-
-    private fun testStreaming(service: String) {
-        val nextMinute = LocalDateTime.now().plusMinutes(1).withSecond(0).withNano(0)
-        val target = nextMinute.format(DateTimeFormatter.ofPattern("HH:mm"))
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("$service 빠른 테스트")
-            .setMessage("Google 시계에서 $target 알람을 직접 만들고 $service 음악을 선택하세요. 다음 분까지 남은 시간만 기다리면 됩니다(최대 약 1분). 설정에 시간이 걸려 해당 분을 넘겼다면 그 다음 분으로 지정하세요.\\n\\n이 테스트는 Google 시계의 별도 알람이며, 2초/5초 버튼은 로컬 알람음만 테스트합니다. 테스트 후 Google 시계의 알람을 삭제하세요.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("Google 시계 열기") { _, _ ->
-                val intent = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
-                    ?: Intent(AlarmClock.ACTION_SHOW_ALARMS).setPackage("com.google.android.deskclock")
-                runCatching { startActivity(intent) }.onFailure {
-                    Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
-                }
-            }
-            .show()
     }
 
     private fun color(id: Int) = ContextCompat.getColor(this, id)
