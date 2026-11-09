@@ -2,6 +2,7 @@ package com.example.shiftalarm
 
 import android.content.Context
 import android.media.RingtoneManager
+import kotlin.random.Random
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.time.LocalTime
@@ -49,6 +50,22 @@ object AlarmSettings {
 
     fun setSound(context: Context, type: ShiftType, uri: String) {
         prefs(context).edit().putString(soundKey(type), uri).apply()
+    }
+
+    /** Only WAKE UP supports a safe local random mode. Google Clock's private sounds are not accessible. */
+    fun wakeSoundForRing(context: Context): String {
+        val mode = context.getSharedPreferences("music_service_shortcuts", Context.MODE_PRIVATE)
+            .getString(ShiftType.OFF.name, "")
+        if (mode != "시스템 알람음 랜덤") return soundOf(context, ShiftType.OFF)
+        return runCatching {
+            val manager = RingtoneManager(context).apply { setType(RingtoneManager.TYPE_ALARM) }
+            val cursor = manager.cursor
+            val choices = mutableListOf<String>()
+            for (i in 0 until cursor.count) {
+                manager.getRingtoneUri(i)?.toString()?.let { choices.add(it) }
+            }
+            choices.randomOrNull() ?: soundOf(context, ShiftType.OFF)
+        }.getOrElse { soundOf(context, ShiftType.OFF) }
     }
 
     // ---------- 켜기 / 끄기 ----------
