@@ -51,32 +51,8 @@ object AlarmSettings {
         prefs(context).edit().putString(soundKey(type), uri).apply()
     }
 
-    /** 기상 알람만 시스템 알람음을 무작위로 고를 수 있다. */
-    fun isWakeRandom(context: Context): Boolean =
-        prefs(context).getBoolean("wake_random", false) ||
-            (prefs(context).getBoolean("wake_random_migrated", false).not() &&
-                context.getSharedPreferences("music_service_shortcuts", Context.MODE_PRIVATE)
-                    .getString(ShiftType.OFF.name, "") == "시스템 알람음 랜덤")
-
-    fun setWakeRandom(context: Context, enabled: Boolean) {
-        prefs(context).edit()
-            .putBoolean("wake_random", enabled)
-            .putBoolean("wake_random_migrated", true)
-            .apply()
-    }
-
-    fun wakeSoundForRing(context: Context): String {
-        if (!isWakeRandom(context)) return soundOf(context, ShiftType.OFF)
-        return runCatching {
-            val manager = RingtoneManager(context).apply { setType(RingtoneManager.TYPE_ALARM) }
-            val cursor = manager.cursor
-            val choices = mutableListOf<String>()
-            for (i in 0 until cursor.count) {
-                manager.getRingtoneUri(i)?.toString()?.let { choices.add(it) }
-            }
-            choices.randomOrNull() ?: soundOf(context, ShiftType.OFF)
-        }.getOrElse { soundOf(context, ShiftType.OFF) }
-    }
+    /** WAKE UP은 사용자가 선택한 알람음으로 울린다. */
+    fun wakeSoundForRing(context: Context): String = soundOf(context, ShiftType.OFF)
 
     // ---------- 켜기 / 끄기 ----------
     // 전체 스위치가 꺼지면 DAY·NIGHT 모두 울리지 않는다. 각 스위치 값은 따로 기억한다.
