@@ -6,7 +6,6 @@ import android.content.res.ColorStateList
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
-import android.provider.AlarmClock
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContracts
@@ -184,28 +183,20 @@ class SettingsActivity : AppCompatActivity() {
                 imageTintList = ColorStateList.valueOf(color(if (wake) R.color.night_fg else ShiftLook.fg(type)))
             }
             row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
-            val musicButton = row.findViewById<TextView>(R.id.soundMusicService)
-            musicButton.visibility = View.VISIBLE
-            fun updateMusicLabel() {
-                val service = selectedMusicService(type)
-                musicButton.text = "$service · Google 시계에서 설정 / 변경"
-            }
-            updateMusicLabel()
-            musicButton.setOnClickListener {
-                val choices = if (type == ShiftType.OFF) arrayOf("YouTube Music", "Spotify", "시스템 알람음 랜덤") else arrayOf("YouTube Music", "Spotify")
-                androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("${soundLabel(type)} · 음악 서비스 선택")
-                    .setSingleChoiceItems(choices, choices.indexOf(selectedMusicService(type))) { dialog, which ->
-                        getSharedPreferences("music_service_shortcuts", MODE_PRIVATE)
-                            .edit().putString(type.name, choices[which]).apply()
-                        updateMusicLabel()
-                        dialog.dismiss()
-                        if (choices[which] == "시스템 알람음 랜덤") {
-                            Toast.makeText(this, "WAKE UP 알람이 울릴 때마다 시스템 알람음을 무작위로 선택해요", Toast.LENGTH_LONG).show()
-                        } else openGoogleClock(type)
-                    }
-                    .setNegativeButton("취소", null)
-                    .show()
+            val randomButton = row.findViewById<TextView>(R.id.soundMusicService)
+            if (type == ShiftType.OFF) {
+                randomButton.visibility = View.VISIBLE
+                fun updateRandomLabel() {
+                    randomButton.text = if (AlarmSettings.isWakeRandom(this)) "✓ WAKE UP 시스템 알람음 랜덤" else "WAKE UP 시스템 알람음 랜덤 켜기"
+                }
+                updateRandomLabel()
+                randomButton.setOnClickListener {
+                    AlarmSettings.setWakeRandom(this, !AlarmSettings.isWakeRandom(this))
+                    updateRandomLabel()
+                    renderSounds()
+                }
+            } else {
+                randomButton.visibility = View.GONE
             }
             row.findViewById<View>(R.id.soundPreview).setOnClickListener { togglePreview(type) }
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
@@ -217,34 +208,6 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         renderSounds()
-    }
-
-    private fun selectedMusicService(type: ShiftType): String {
-        val default = when (type) {
-            ShiftType.DAY -> "YouTube Music"
-            ShiftType.NIGHT -> "Spotify"
-            ShiftType.OFF -> "YouTube Music"
-        }
-        return getSharedPreferences("music_service_shortcuts", MODE_PRIVATE)
-            .getString(type.name, default) ?: default
-    }
-
-    /** Google Clock owns its streaming alarm; local shift alarms are not modified. */
-    private fun openGoogleClock(type: ShiftType) {
-        stopPreview()
-        val service = selectedMusicService(type)
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("$service · Google 시계")
-            .setMessage("Google 시계에서 $service 탭을 선택해 음악 알람을 직접 설정하세요. 현재 Google 시계의 재생 성공 여부를 확인할 수 없어 shift-alarm 백업 알람은 항상 예약대로 울립니다. Google 시계의 별도 음악 알람도 설정했다면 두 알람이 함께 울릴 수 있어요. 자동 전환이나 자동 종료 기능은 아직 지원하지 않습니다.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("Google 시계 열기") { _, _ ->
-                val launch = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
-                    ?: Intent(AlarmClock.ACTION_SHOW_ALARMS).setPackage("com.google.android.deskclock")
-                runCatching { startActivity(launch) }.onFailure {
-                    Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
-                }
-            }
-            .show()
     }
 
     private fun pickSystemSound(type: ShiftType) {
