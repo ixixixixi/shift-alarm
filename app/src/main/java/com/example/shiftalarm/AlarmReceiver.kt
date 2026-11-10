@@ -67,7 +67,7 @@ class AlarmReceiver : BroadcastReceiver() {
             label = kind.label,
             timeText = scheduledAt.clock(),
             test = false,
-            sound = AlarmSettings.soundOf(context, ShiftType.OFF),   // WAKE UP 알람음
+            sound = AlarmSettings.wakeSoundForRing(context),   // WAKE UP: optional random system ringtone
         )
     }
 

@@ -76,7 +76,7 @@ object TestAlarm {
             REQUEST_CODE,
             RingService.intentFor(
                 context, label, "", test = true, ringMs = ringMs,
-                sound = AlarmSettings.soundOf(context, type),
+                sound = if (type == ShiftType.OFF) AlarmSettings.wakeSoundForRing(context) else AlarmSettings.soundOf(context, type),
             ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )

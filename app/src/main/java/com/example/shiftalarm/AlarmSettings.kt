@@ -51,6 +51,9 @@ object AlarmSettings {
         prefs(context).edit().putString(soundKey(type), uri).apply()
     }
 
+    /** WAKE UP은 사용자가 선택한 알람음으로 울린다. */
+    fun wakeSoundForRing(context: Context): String = soundOf(context, ShiftType.OFF)
+
     // ---------- 켜기 / 끄기 ----------
     // 전체 스위치가 꺼지면 DAY·NIGHT 모두 울리지 않는다. 각 스위치 값은 따로 기억한다.
 

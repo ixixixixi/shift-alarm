@@ -183,16 +183,7 @@ class SettingsActivity : AppCompatActivity() {
                 imageTintList = ColorStateList.valueOf(color(if (wake) R.color.night_fg else ShiftLook.fg(type)))
             }
             row.findViewById<TextView>(R.id.soundLabel).text = soundLabel(type)
-            val musicButton = row.findViewById<TextView>(R.id.soundMusicService)
-            if (type == ShiftType.OFF) {
-                musicButton.visibility = View.GONE
-            } else {
-                musicButton.visibility = View.VISIBLE
-                musicButton.text = if (type == ShiftType.DAY)
-                    "YouTube Music · Google 시계에서 설정"
-                else "Spotify · Google 시계에서 설정"
-                musicButton.setOnClickListener { openGoogleClock(type) }
-            }
+            row.findViewById<View>(R.id.soundMusicService).visibility = View.GONE
             row.findViewById<View>(R.id.soundPreview).setOnClickListener { togglePreview(type) }
             row.findViewById<View>(R.id.soundSystem).setOnClickListener { pickSystemSound(type) }
             row.findViewById<View>(R.id.soundFile).setOnClickListener {
@@ -203,27 +194,6 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         renderSounds()
-    }
-
-    /** Google 시계는 스트리밍 음악 알람을 자체 관리한다. shift-alarm 예약은 변경하지 않는다. */
-    private fun openGoogleClock(type: ShiftType) {
-        stopPreview()
-        val service = if (type == ShiftType.DAY) "YouTube Music" else "Spotify"
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("$service · Google 시계")
-            .setMessage("Google 시계에서 $service 음악을 선택할 수 있어요. 다만 이 설정은 shift-alarm의 알람음에 자동 적용되지 않으며, Google 시계에서 별도 알람을 만들면 두 알람이 동시에 울릴 수 있습니다.")
-            .setNegativeButton("취소", null)
-            .setPositiveButton("Google 시계 열기") { _, _ ->
-                val launch = packageManager.getLaunchIntentForPackage("com.google.android.deskclock")
-                if (launch != null) {
-                    runCatching { startActivity(launch) }.onFailure {
-                        Toast.makeText(this, "Google 시계를 열 수 없어요", Toast.LENGTH_LONG).show()
-                    }
-                } else {
-                    Toast.makeText(this, "Google 시계 앱을 설치해 주세요", Toast.LENGTH_LONG).show()
-                }
-            }
-            .show()
     }
 
     private fun pickSystemSound(type: ShiftType) {

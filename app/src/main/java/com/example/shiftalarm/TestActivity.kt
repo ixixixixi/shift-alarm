@@ -51,6 +51,7 @@ class TestActivity : AppCompatActivity() {
         dayPick.setOnClickListener { pickSound(ShiftType.DAY) }
         nightPick.setOnClickListener { pickSound(ShiftType.NIGHT) }
 
+
         findViewById<View>(R.id.test2Button).setOnClickListener { startTest(2) }
         findViewById<View>(R.id.test5Button).setOnClickListener { startTest(5) }
         findViewById<View>(R.id.testCancelButton).setOnClickListener {
