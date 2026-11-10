@@ -126,12 +126,13 @@ object WakeAlarm {
         return true
     }
 
-    // ---------- 1시간 전 무음 미리 알림 ----------
+    // ---------- 20분 전 무음 미리 알림 ----------
     // 자는 중일 수 있으므로 소리·진동 없이 알림 창에만 조용히 띄운다. "지금 끄기"로 그날 기상 알람을 끈다.
 
     const val ACTION_PREVIEW = "com.example.shiftalarm.WAKE_PREVIEW"
     const val ACTION_SKIP = "com.example.shiftalarm.WAKE_SKIP"
     private const val PREVIEW_CHANNEL = "wake_preview_silent"
+    private const val PREVIEW_MS = 20 * 60_000L   // 기상 알람 20분 전
 
     private fun previewCode(date: LocalDate) =
         (date.year * 10000 + date.monthValue * 100 + date.dayOfMonth) * 10 + 9
@@ -147,7 +148,7 @@ object WakeAlarm {
         )
 
     private fun schedulePreview(c: Context, date: LocalDate, at: Long) {
-        val showAt = at - PreviewNotifier.PREVIEW_MS
+        val showAt = at - PREVIEW_MS
         if (showAt <= System.currentTimeMillis()) {
             showPreview(c, date)
             return
@@ -165,7 +166,7 @@ object WakeAlarm {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(PREVIEW_CHANNEL, "기상 알람 미리 알림 (무음)", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "야간 후 기상 알람 1시간 전에 소리·진동 없이 알려 줘요"
+                description = "야간 후 기상 알람 20분 전에 소리·진동 없이 알려 줘요"
                 setSound(null, null)
                 enableVibration(false)
             },
