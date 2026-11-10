@@ -63,7 +63,10 @@ object ShiftSync {
             }
             val time = AlarmSettings.timeOf(context, shift.type) ?: continue
             val alarm = stored[date]
-            if (alarm != null && alarm.type == shift.type && alarm.time == time) {
+            // 저장 목록에 있어도 시스템에서 지워졌으면(강제 종료 등) 다시 건다
+            if (alarm != null && alarm.type == shift.type && alarm.time == time &&
+                AlarmScheduler.isRegistered(context, date, shift.type)
+            ) {
                 if (alarm.title != shift.title) AlarmStore.put(context, alarm.copy(title = shift.title))
                 if (!SyncLog.hasEntry(context, date)) {
                     SyncLog.add(context, date, "${shift.title} → ${alarm.time.hm()} 등록됨")

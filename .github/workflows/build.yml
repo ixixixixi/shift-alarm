@@ -33,6 +33,10 @@ jobs:
             https://github.com/google/fonts/raw/main/ofl/gowundodum/GowunDodum-Regular.ttf
           ls -la app/src/main/res/font
 
+      # 근무 제목 인식·기상 알람 규칙 검사. 하나라도 틀리면 APK를 만들지 않는다
+      - name: Unit tests
+        run: gradle :app:testDebugUnitTest --no-daemon
+
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
 

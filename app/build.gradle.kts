@@ -39,6 +39,11 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    // 단위 테스트에서 안드로이드 함수를 부르면 오류 대신 기본값을 돌려준다
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -48,4 +53,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    testImplementation("junit:junit:4.13.2")
 }
