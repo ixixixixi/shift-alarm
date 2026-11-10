@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
@@ -37,6 +38,20 @@ class RingService : Service() {
     private var timeText = ""
     private var snoozeCount = 0
     private var sound = ""
+
+    // 알람 볼륨 보호: 울리는 동안만 알람 볼륨을 최소 60%로 올리고, 끝나면 원래대로 되돌린다
+    private var savedVolume = -1
+    private var raisedVolume = -1
+    // 소리는 40%에서 시작해 10초에 걸쳐 100%까지 커진다
+    private var rampStep = 0
+    private val ramp = object : Runnable {
+        override fun run() {
+            rampStep++
+            val v = (0.4f + 0.06f * rampStep).coerceAtMost(1f)
+            runCatching { player?.setVolume(v, v) }
+            if (v < 1f) handler.postDelayed(this, 1000L)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -94,6 +109,7 @@ class RingService : Service() {
                 Snooze.schedule(this, label, timeText, sound, snoozeCount + 1, auto = true)
             }
         }
+        restoreVolume()
         if (isTest) TestAlarm.onRingEnd(this)
         isTest = false
         isRinging = false
@@ -102,8 +118,37 @@ class RingService : Service() {
     }
 
     /** 고른 알람음으로 울린다. 파일이 지워졌거나 열리지 않으면 휴대폰 기본 알람음으로 울린다. */
+    private fun raiseVolume() {
+        if (savedVolume >= 0) return
+        runCatching {
+            val am = getSystemService(AudioManager::class.java)
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val now = am.getStreamVolume(AudioManager.STREAM_ALARM)
+            val min = (max * 0.6f).toInt().coerceAtLeast(1)
+            if (now < min) {
+                am.setStreamVolume(AudioManager.STREAM_ALARM, min, 0)
+                savedVolume = now
+                raisedVolume = min
+            }
+        }
+    }
+
+    private fun restoreVolume() {
+        if (savedVolume < 0) return
+        runCatching {
+            val am = getSystemService(AudioManager::class.java)
+            // 울리는 중에 사용자가 직접 볼륨을 바꿨으면 그대로 둔다
+            if (am.getStreamVolume(AudioManager.STREAM_ALARM) == raisedVolume) {
+                am.setStreamVolume(AudioManager.STREAM_ALARM, savedVolume, 0)
+            }
+        }
+        savedVolume = -1
+        raisedVolume = -1
+    }
+
     private fun startSound() {
         stopSound()
+        raiseVolume()
         val chosen = sound.takeIf { it.isNotBlank() }?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
         val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
@@ -119,15 +164,22 @@ class RingService : Service() {
                     setDataSource(this@RingService, uri)
                     isLooping = true
                     prepare()
+                    setVolume(0.4f, 0.4f)
                     start()
                 }
             }.isSuccess
-            if (ok) return
+            if (ok) {
+                rampStep = 0
+                handler.removeCallbacks(ramp)
+                handler.postDelayed(ramp, 1000L)
+                return
+            }
             stopSound()
         }
     }
 
     private fun stopSound() {
+        handler.removeCallbacks(ramp)
         player?.let { p ->
             runCatching {
                 if (p.isPlaying) p.stop()
@@ -209,6 +261,7 @@ class RingService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(autoStop)
         stopSound()
+        restoreVolume()
         stopVibration()
         isRinging = false
         super.onDestroy()

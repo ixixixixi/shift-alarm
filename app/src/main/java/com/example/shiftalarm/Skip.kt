@@ -46,6 +46,7 @@ object AlarmSkip {
         if (alarm != null) AlarmScheduler.cancel(context, date, alarm.type)
         PreviewNotifier.dismiss(context, date)
         SyncLog.add(context, date, "${alarm?.title ?: "근무"} → 이번 알람 건너뜀")
+        BootSnapshot.save(context)
         ShiftWidget.updateAll(context)
     }
 

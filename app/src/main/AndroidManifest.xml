@@ -32,6 +32,7 @@
 
         <activity
             android:name=".AlarmActivity"
+            android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop" />
@@ -50,6 +51,12 @@
 
         <receiver
             android:name=".AlarmReceiver"
+            android:directBootAware="true"
+            android:exported="false" />
+
+        <!-- 기상 알람 1시간 전 무음 미리 알림 -->
+        <receiver
+            android:name=".WakePreviewReceiver"
             android:exported="false" />
 
         <receiver
@@ -62,6 +69,7 @@
 
         <receiver
             android:name=".SnoozeCancelReceiver"
+            android:directBootAware="true"
             android:exported="false" />
 
         <!-- 홈 화면 위젯 -->
@@ -85,8 +93,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- 재부팅 직후 잠금 해제 전에 알람을 다시 건다 (삼성 자동 재시작 대비) -->
+        <receiver
+            android:name=".LockedBootReceiver"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".RingService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 

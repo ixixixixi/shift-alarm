@@ -22,18 +22,23 @@ object AlarmScheduler {
     private fun requestCode(date: LocalDate, type: ShiftType): Int =
         (date.year * 10000 + date.monthValue * 100 + date.dayOfMonth) * 10 + type.ordinal
 
+    /** label·sound는 재부팅 직후 잠금 해제 전(캘린더·설정을 못 읽을 때) 울릴 때 쓴다 */
     private fun firePendingIntent(
         context: Context,
         date: LocalDate,
         type: ShiftType,
         scheduledAt: Long,
         flags: Int,
+        label: String = "",
+        sound: String = "",
     ): PendingIntent? {
         val intent = Intent(context, AlarmReceiver::class.java)
             .setAction(ACTION_FIRE)
             .putExtra(EXTRA_DATE, date.toString())
             .putExtra(EXTRA_TYPE, type.name)
             .putExtra(EXTRA_SCHEDULED_AT, scheduledAt)
+            .putExtra(BootSnapshot.EXTRA_LABEL, label)
+            .putExtra(BootSnapshot.EXTRA_SOUND, sound)
         return PendingIntent.getBroadcast(context, requestCode(date, type), intent, flags)
     }
 
@@ -49,6 +54,7 @@ object AlarmScheduler {
         val fire = firePendingIntent(
             context, date, shift.type, trigger,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            label = shift.title, sound = AlarmSettings.soundOf(context, shift.type),
         ) ?: return false
 
         val showIntent = PendingIntent.getActivity(
@@ -64,6 +70,19 @@ object AlarmScheduler {
         AlarmStore.put(context, stored)
         schedulePreview(context, stored)
         return true
+    }
+
+    /** 재부팅 직후 잠금 해제 전: 저장해 둔 목록으로 알람만 다시 건다 (설정·캘린더를 읽지 않는다) */
+    fun scheduleLocked(context: Context, date: LocalDate, type: ShiftType, at: Long, label: String, sound: String) {
+        val fire = firePendingIntent(
+            context, date, type, at,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            label = label, sound = sound,
+        ) ?: return
+        val show = PendingIntent.getActivity(
+            context, requestCode(date, type), Intent(context, AlarmActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmManager(context).setAlarmClock(AlarmManager.AlarmClockInfo(at, show), fire)
     }
 
     private fun previewPendingIntent(context: Context, date: LocalDate, type: ShiftType, flags: Int): PendingIntent? =

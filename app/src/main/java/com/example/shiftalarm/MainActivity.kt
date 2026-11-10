@@ -121,6 +121,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         ShiftSyncWorker.enqueuePeriodic(this)
+        ShiftSyncWorker.watchCalendar(this)
     }
 
     override fun onResume() {

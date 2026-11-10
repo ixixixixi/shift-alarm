@@ -9,6 +9,20 @@ import java.time.LocalDate
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        // 재부팅 뒤 아직 잠금을 안 푼 상태: 설정·캘린더를 읽을 수 없으니 저장해 둔 이름·소리로 바로 울린다
+        if (!BootSnapshot.isUnlocked(context)) {
+            if (intent.action != WakeAlarm.ACTION_WAKE && intent.action != AlarmScheduler.ACTION_FIRE) return
+            val at = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
+            if (System.currentTimeMillis() - at > LATE_LIMIT_MS) return
+            RingService.start(
+                context,
+                label = intent.getStringExtra(BootSnapshot.EXTRA_LABEL)?.takeIf { it.isNotBlank() } ?: "알람",
+                timeText = at.clock(),
+                test = false,
+                sound = intent.getStringExtra(BootSnapshot.EXTRA_SOUND).orEmpty(),
+            )
+            return
+        }
         if (intent.action == WakeAlarm.ACTION_WAKE) { onWake(context, intent); return }
         if (intent.action != AlarmScheduler.ACTION_FIRE) return
 
@@ -54,6 +68,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val date = runCatching { LocalDate.parse(intent.getStringExtra(WakeAlarm.EXTRA_DATE)) }.getOrNull() ?: return
         val scheduledAt = intent.getLongExtra(WakeAlarm.EXTRA_SCHEDULED_AT, 0L)
         WakeAlarm.forget(context, date)
+        WakeAlarm.dismissPreview(context, date)
         ShiftWidget.updateAll(context)
 
         if (!WakeAlarm.isActive(context, date)) return

@@ -13,5 +13,6 @@ class BootReceiver : BroadcastReceiver() {
         AlarmStore.clear(context)       // 저장 목록도 비워야 전부 다시 등록된다
         ShiftSyncWorker.runNow(context)
         ShiftSyncWorker.enqueuePeriodic(context)
+        ShiftSyncWorker.watchCalendar(context)
     }
 }

@@ -14,6 +14,7 @@ object ShiftSync {
         try {
             syncInner(context)
         } finally {
+            BootSnapshot.save(context)       // 재부팅 대비 목록
             ShiftWidget.updateAll(context)   // 홈 화면 위젯도 같이 갱신
         }
     }

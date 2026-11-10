@@ -1,9 +1,13 @@
 package com.example.shiftalarm
 
 import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationCompat
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -85,12 +89,16 @@ object WakeAlarm {
 
     // ---------- 등록 / 취소 ----------
 
-    private fun pending(c: Context, date: LocalDate, kind: Kind?, at: Long, flags: Int): PendingIntent? {
+    private fun pending(
+        c: Context, date: LocalDate, kind: Kind?, at: Long, flags: Int, sound: String = "",
+    ): PendingIntent? {
         val intent = Intent(c, AlarmReceiver::class.java)
             .setAction(ACTION_WAKE)
             .putExtra(EXTRA_DATE, date.toString())
             .putExtra(EXTRA_KIND, kind?.name ?: "")
             .putExtra(EXTRA_SCHEDULED_AT, at)
+            .putExtra(BootSnapshot.EXTRA_LABEL, kind?.label ?: "야간 후 기상")
+            .putExtra(BootSnapshot.EXTRA_SOUND, sound)
         return PendingIntent.getBroadcast(c, requestCode(date), intent, flags)
     }
 
@@ -105,21 +113,121 @@ object WakeAlarm {
     private fun schedule(c: Context, date: LocalDate, kind: Kind, time: LocalTime): Boolean {
         val at = AlarmScheduler.triggerMillis(date, time)
         if (at <= System.currentTimeMillis()) return false
-        val fire = pending(c, date, kind, at, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            ?: return false
+        val fire = pending(
+            c, date, kind, at, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            sound = AlarmSettings.soundOf(c, ShiftType.OFF),
+        ) ?: return false
         val show = PendingIntent.getActivity(
             c, requestCode(date), Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         alarmManager(c).setAlarmClock(AlarmManager.AlarmClockInfo(at, show), fire)
         store(c).edit().putString(date.toString(), "${kind.name}|$time").apply()
+        schedulePreview(c, date, at)
         return true
     }
+
+    // ---------- 1시간 전 무음 미리 알림 ----------
+    // 자는 중일 수 있으므로 소리·진동 없이 알림 창에만 조용히 띄운다. "지금 끄기"로 그날 기상 알람을 끈다.
+
+    const val ACTION_PREVIEW = "com.example.shiftalarm.WAKE_PREVIEW"
+    const val ACTION_SKIP = "com.example.shiftalarm.WAKE_SKIP"
+    private const val PREVIEW_CHANNEL = "wake_preview_silent"
+
+    private fun previewCode(date: LocalDate) =
+        (date.year * 10000 + date.monthValue * 100 + date.dayOfMonth) * 10 + 9
+
+    private fun notificationId(date: LocalDate) =
+        2_500_000 + date.year % 100 * 10000 + date.monthValue * 100 + date.dayOfMonth
+
+    private fun previewPending(c: Context, date: LocalDate, flags: Int): PendingIntent? =
+        PendingIntent.getBroadcast(
+            c, previewCode(date),
+            Intent(c, WakePreviewReceiver::class.java).setAction(ACTION_PREVIEW).putExtra(EXTRA_DATE, date.toString()),
+            flags,
+        )
+
+    private fun schedulePreview(c: Context, date: LocalDate, at: Long) {
+        val showAt = at - PreviewNotifier.PREVIEW_MS
+        if (showAt <= System.currentTimeMillis()) {
+            showPreview(c, date)
+            return
+        }
+        val pi = previewPending(c, date, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) ?: return
+        val am = alarmManager(c)
+        runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, showAt, pi) }
+            .onFailure { runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, showAt, pi) } }
+    }
+
+    fun showPreview(c: Context, date: LocalDate) {
+        if (!isActive(c, date)) return
+        val time = storedTime(c, date) ?: return
+        if (AlarmScheduler.triggerMillis(date, time) <= System.currentTimeMillis()) return
+        val nm = c.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(PREVIEW_CHANNEL, "기상 알람 미리 알림 (무음)", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "야간 후 기상 알람 1시간 전에 소리·진동 없이 알려 줘요"
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+        val skip = PendingIntent.getBroadcast(
+            c, previewCode(date),
+            Intent(c, WakePreviewReceiver::class.java).setAction(ACTION_SKIP).putExtra(EXTRA_DATE, date.toString()),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val open = PendingIntent.getActivity(
+            c, previewCode(date), Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        val text = "${date.md()} ${time.hm()}에 울려요. 먼저 일어났다면 지금 꺼 두세요."
+        val n = NotificationCompat.Builder(c, PREVIEW_CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("곧 기상 알람이 울려요")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .addAction(0, "지금 끄기", skip)
+            .build()
+        runCatching { nm.notify(notificationId(date), n) }
+    }
+
+    fun dismissPreview(c: Context, date: LocalDate) {
+        runCatching { c.getSystemService(NotificationManager::class.java).cancel(notificationId(date)) }
+    }
+
+    /** 재부팅 직후 잠금 해제 전: 저장해 둔 목록으로 알람만 다시 건다 */
+    fun scheduleLocked(c: Context, date: LocalDate, kind: Kind, at: Long, sound: String) {
+        val fire = pending(c, date, kind, at, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE, sound)
+            ?: return
+        val show = PendingIntent.getActivity(
+            c, requestCode(date), Intent(c, AlarmActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        alarmManager(c).setAlarmClock(AlarmManager.AlarmClockInfo(at, show), fire)
+    }
+
+    /** 등록해 둔 기상 알람 (날짜 → 종류, 시각). 재부팅 대비 목록을 만들 때 쓴다 */
+    fun stored(c: Context): Map<LocalDate, Pair<Kind, LocalTime>> =
+        store(c).all.mapNotNull { (k, v) ->
+            val date = runCatching { LocalDate.parse(k) }.getOrNull() ?: return@mapNotNull null
+            val parts = (v as? String)?.split("|") ?: return@mapNotNull null
+            val kind = runCatching { Kind.valueOf(parts[0]) }.getOrNull() ?: return@mapNotNull null
+            val time = parts.getOrNull(1)?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: return@mapNotNull null
+            date to (kind to time)
+        }.toMap()
 
     fun cancel(c: Context, date: LocalDate) {
         pending(c, date, null, 0L, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
             alarmManager(c).cancel(it)
             it.cancel()
         }
+        previewPending(c, date, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+            alarmManager(c).cancel(it)
+            it.cancel()
+        }
+        dismissPreview(c, date)
         store(c).edit().remove(date.toString()).apply()
     }
 
@@ -164,6 +272,22 @@ object WakeAlarm {
             if (same) continue
             cancel(c, date)
             schedule(c, date, kind, time)
+        }
+    }
+}
+
+/** 기상 알람 1시간 전 무음 미리 알림 / 그 알림의 "지금 끄기" */
+class WakePreviewReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val date = runCatching { LocalDate.parse(intent.getStringExtra(WakeAlarm.EXTRA_DATE)) }.getOrNull() ?: return
+        when (intent.action) {
+            WakeAlarm.ACTION_PREVIEW -> WakeAlarm.showPreview(context, date)
+            WakeAlarm.ACTION_SKIP -> {
+                WakeAlarm.setActive(context, date, false)
+                WakeAlarm.cancel(context, date)
+                ShiftWidget.updateAll(context)
+                BootSnapshot.save(context)
+            }
         }
     }
 }
