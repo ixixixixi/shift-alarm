@@ -95,8 +95,8 @@ object AlarmScheduler {
             flags,
         )
 
-    /** 알람 1시간 전에 "곧 울릴 알람" 알림을 띄우도록 예약한다. 이미 1시간 안이면 바로 띄운다. */
-    private fun schedulePreview(context: Context, alarm: StoredAlarm) {
+    /** 알람 20분 전에 "곧 울릴 알람" 알림을 띄우도록 예약한다. 이미 20분 안이면 바로 띄운다. */
+    fun schedulePreview(context: Context, alarm: StoredAlarm) {
         val at = alarm.triggerMillis - PreviewNotifier.PREVIEW_MS
         if (at <= System.currentTimeMillis()) {
             PreviewNotifier.show(context, alarm)

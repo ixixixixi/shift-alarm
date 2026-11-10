@@ -58,9 +58,9 @@ object AlarmSkip {
     }
 }
 
-/** 알람 1시간 전 "곧 울릴 알람" 알림. "지금 끄기"를 누르면 그날 알람을 건너뛴다. */
+/** 알람 20분 전 "곧 울릴 알람" 알림. "지금 끄기"를 누르면 그날 알람을 건너뛴다. */
 object PreviewNotifier {
-    const val PREVIEW_MS = 60 * 60_000L       // 알람 1시간 전
+    const val PREVIEW_MS = 20 * 60_000L       // 알람 20분 전
     private const val CHANNEL_ID = "shift_preview"
 
     private fun notificationId(date: LocalDate) =
@@ -71,7 +71,7 @@ object PreviewNotifier {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "곧 울릴 알람", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "알람 1시간 전에 미리 알려 주고, 먼저 일어났으면 끌 수 있게 해요"
+                description = "알람 20분 전에 미리 알려 주고, 먼저 일어났으면 끌 수 있게 해요"
                 setSound(null, null)
             },
         )
@@ -118,7 +118,13 @@ class PreviewReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_PREVIEW) return
         val date = runCatching { LocalDate.parse(intent.getStringExtra(EXTRA_DATE)) }.getOrNull() ?: return
         val alarm = AlarmStore.all(context)[date] ?: return
-        if (alarm.triggerMillis <= System.currentTimeMillis()) return
+        val left = alarm.triggerMillis - System.currentTimeMillis()
+        if (left <= 0) return
+        // 예전 버전(1시간 전)으로 걸어 둔 미리 알림이면 20분 전으로 다시 건다
+        if (left > PreviewNotifier.PREVIEW_MS + 60_000L) {
+            AlarmScheduler.schedulePreview(context, alarm)
+            return
+        }
         PreviewNotifier.show(context, alarm)
     }
 

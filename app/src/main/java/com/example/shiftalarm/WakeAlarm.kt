@@ -277,7 +277,7 @@ object WakeAlarm {
     }
 }
 
-/** 기상 알람 1시간 전 무음 미리 알림 / 그 알림의 "지금 끄기" */
+/** 기상 알람 20분 전 무음 미리 알림 / 그 알림의 "지금 끄기" */
 class WakePreviewReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val date = runCatching { LocalDate.parse(intent.getStringExtra(WakeAlarm.EXTRA_DATE)) }.getOrNull() ?: return
