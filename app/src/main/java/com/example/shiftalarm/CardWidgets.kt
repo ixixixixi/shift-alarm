@@ -108,22 +108,35 @@ object CardWidget {
         )
         v.setContentDescription(R.id.dwIcon, card.iconDescription)
 
-        v.setOnClickPendingIntent(
-            R.id.dwRoot,
-            PendingIntent.getActivity(context, requestBase + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+        // 원과 나머지 부분: 앱 열기
+        val openPi = PendingIntent.getActivity(
+            context, requestBase + id % 1000, card.open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        v.setOnClickPendingIntent(R.id.dwRoot, openPi)
+        v.setOnClickPendingIntent(R.id.dwIcon, openPi)
+
+        // ON / OFF 버튼: 교대 알람 목록 위젯과 같은 모양
         val toggle = card.toggle
-        v.setOnClickPendingIntent(
-            R.id.dwIcon,
-            if (toggle == null) {
-                PendingIntent.getActivity(context, requestBase + 500 + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE)
-            } else {
+        if (toggle == null) {
+            v.setViewVisibility(R.id.dwToggle, View.GONE)
+        } else {
+            v.setViewVisibility(R.id.dwToggle, View.VISIBLE)
+            v.setTextViewText(R.id.dwToggle, if (card.on) "ON" else "OFF")
+            v.setTextColor(R.id.dwToggle, if (card.on) Color.WHITE else MUTED)
+            v.setInt(
+                R.id.dwToggle, "setBackgroundResource",
+                if (card.on) R.drawable.widget_toggle_on else R.drawable.widget_toggle_off,
+            )
+            v.setContentDescription(R.id.dwToggle, card.iconDescription)
+            v.setOnClickPendingIntent(
+                R.id.dwToggle,
                 PendingIntent.getBroadcast(
                     context, requestBase + 500 + id % 1000, toggle,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-            },
-        )
+                ),
+            )
+        }
         manager.updateAppWidget(id, v)
     }
 

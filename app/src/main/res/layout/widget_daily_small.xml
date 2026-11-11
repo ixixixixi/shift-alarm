@@ -55,5 +55,18 @@
                 android:textSize="24sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <!-- 켜기 / 끄기 -->
+        <TextView
+            android:id="@+id/dwToggle"
+            android:layout_width="52dp"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_toggle_on"
+            android:gravity="center"
+            android:text="ON"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:layout_marginStart="6dp" />
     </LinearLayout>
 </FrameLayout>
