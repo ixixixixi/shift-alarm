@@ -1,37 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 일상 알람 위젯 가로형 (4x1 이상) -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/dwRoot"
+<!-- 카드 위젯 가로형 (4x1 이상): 교대 알람 목록 위젯 한 줄과 같은 크기 (높이 64dp) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_pill"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:padding="8dp">
-
-    <FrameLayout
-        android:id="@+id/dwIcon"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:background="@drawable/widget_icon_bg">
-
-        <ImageView
-            android:id="@+id/dwIconImg"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_widget_alarm_brown" />
-    </FrameLayout>
+    android:padding="4dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:orientation="horizontal">
+        android:id="@+id/dwRoot"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_gravity="center_vertical"
+        android:background="@drawable/widget_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="16dp">
+
+        <FrameLayout
+            android:id="@+id/dwIcon"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/widget_icon_bg">
+
+            <ImageView
+                android:id="@+id/dwIconImg"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_alarm_brown" />
+        </FrameLayout>
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:baselineAligned="true"
             android:orientation="horizontal">
 
@@ -39,7 +42,7 @@
                 android:id="@+id/dwAmPm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="3dp"
                 android:textColor="#7A6656"
                 android:textSize="13sp" />
 
@@ -47,22 +50,22 @@
                 android:id="@+id/dwTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#3A2618"
-                android:textSize="36sp" />
+                android:textSize="30sp"
+                android:textStyle="bold" />
         </LinearLayout>
-    </LinearLayout>
 
-    <TextView
+        <TextView
             android:id="@+id/dwDays"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.15"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:letterSpacing="0.1"
             android:maxLines="1"
-            android:textColor="#3A2618"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:layout_marginStart="18dp" />
-</LinearLayout>
+            android:textColor="#5C4636"
+            android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>
