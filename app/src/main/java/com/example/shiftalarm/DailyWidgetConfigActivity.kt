@@ -24,6 +24,7 @@ class DailyWidgetConfigActivity : AppCompatActivity() {
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
 
         setContentView(R.layout.activity_daily)
+        findViewById<View>(R.id.dailyAllCard).visibility = View.GONE
         val header = findViewById<View>(R.id.header)
         header.findViewById<TextView>(R.id.headerTitle).text = "위젯에 보일 알람"
         header.findViewById<View>(R.id.backButton).setOnClickListener { finish() }

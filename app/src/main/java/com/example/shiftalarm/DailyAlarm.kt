@@ -107,6 +107,15 @@ object DailyAlarms {
         ShiftWidget.updateAll(c)
     }
 
+    /** 일상 알람을 한꺼번에 모두 켜거나 끈다 */
+    fun setAllEnabled(c: Context, on: Boolean) {
+        val list = all(c).map { it.copy(enabled = on) }
+        write(c, list)
+        list.forEach { if (on) schedule(c, it) else cancel(c, it.id) }
+        BootSnapshot.save(c)
+        ShiftWidget.updateAll(c)
+    }
+
     fun setEnabled(c: Context, id: Int, on: Boolean) {
         get(c, id)?.let { save(c, it.copy(enabled = on)) }
     }

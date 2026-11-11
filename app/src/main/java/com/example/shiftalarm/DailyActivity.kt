@@ -51,8 +51,32 @@ class DailyActivity : AppCompatActivity() {
 
     private fun color(id: Int) = ContextCompat.getColor(this, id)
 
+    /** 맨 위 "일상 알람 전체" 스위치: 하나라도 켜져 있으면 켜짐 */
+    private fun renderAll(alarms: List<DailyAlarm>) {
+        val sw = findViewById<MaterialSwitch>(R.id.dailyAllSwitch)
+        val onCount = alarms.count { it.enabled }
+        sw.setOnCheckedChangeListener(null)
+        sw.trackTintList = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(color(R.color.brown), color(R.color.line)),
+        )
+        sw.isEnabled = alarms.isNotEmpty()
+        sw.isChecked = onCount > 0
+        findViewById<TextView>(R.id.dailyAllSub).text = when {
+            alarms.isEmpty() -> "아직 만든 알람이 없어요"
+            onCount == 0 -> "모두 꺼져 있어요. 켜면 전부 다시 울려요"
+            else -> "${alarms.size}개 중 ${onCount}개 켜짐 · 끄면 전부 꺼져요"
+        }
+        sw.setOnCheckedChangeListener { _, on ->
+            DailyAlarms.setAllEnabled(this, on)
+            Toast.makeText(this, if (on) "일상 알람을 모두 켰어요" else "일상 알람을 모두 껐어요", Toast.LENGTH_SHORT).show()
+            render()
+        }
+    }
+
     private fun render() {
         val alarms = DailyAlarms.all(this)
+        renderAll(alarms)
         list.removeAllViews()
         empty.visibility = if (alarms.isEmpty()) View.VISIBLE else View.GONE
         val track = ColorStateList(
