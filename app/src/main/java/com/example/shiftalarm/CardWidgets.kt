@@ -97,22 +97,23 @@ object CardWidget {
         )
         v.setContentDescription(R.id.dwIcon, card.iconDescription)
 
-        v.setOnClickPendingIntent(
-            R.id.dwRoot,
-            PendingIntent.getActivity(context, requestBase + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-        )
+        // 위젯 어디를 눌러도 켜기/끄기. 켜고 끌 알람이 없을 때만 앱을 연다
         val toggle = card.toggle
-        v.setOnClickPendingIntent(
-            R.id.dwIcon,
-            if (toggle == null) {
-                PendingIntent.getActivity(context, requestBase + 500 + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE)
-            } else {
-                PendingIntent.getBroadcast(
-                    context, requestBase + 500 + id % 1000, toggle,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-            },
-        )
+        val click = if (toggle == null) {
+            PendingIntent.getActivity(
+                context, requestBase + id % 1000, card.open,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        } else {
+            PendingIntent.getBroadcast(
+                context, requestBase + 500 + id % 1000, toggle,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+        v.setOnClickPendingIntent(R.id.dwRoot, click)
+        v.setOnClickPendingIntent(R.id.dwIcon, click)
+        // 꺼진 알람은 오전/오후·요일 줄도 흐리게
+        v.setTextColor(R.id.dwAmPm, if (card.on) Color.parseColor("#D9FFFFFF") else Color.parseColor("#66FFFFFF"))
         manager.updateAppWidget(id, v)
     }
 
