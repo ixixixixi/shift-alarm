@@ -442,6 +442,14 @@
                         android:text="근무와 상관없이 자유롭게 알람 만들기" />
                 </LinearLayout>
 
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/chev" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/menuTest"
                 android:layout_width="match_parent"
