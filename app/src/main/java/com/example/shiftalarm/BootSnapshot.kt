@@ -46,6 +46,11 @@ object BootSnapshot {
                 if (at <= now || !WakeAlarm.isActive(context, date)) continue
                 lines += listOf("W", at, date, v.first.name, v.first.label, wakeSound).joinToString(SEP)
             }
+            for (d in DailyAlarms.all(context)) {
+                if (!d.enabled) continue
+                lines += listOf("D", DailyAlarms.triggerMillis(d), d.id, "", DailyAlarms.displayLabel(d), d.sound)
+                    .joinToString(SEP)
+            }
             prefs(context).edit().putStringSet(KEY, lines).apply()
         }
     }
@@ -59,6 +64,10 @@ object BootSnapshot {
                 val p = line.split(SEP)
                 val at = p[1].toLong()
                 if (at <= now) return@runCatching
+                if (p[0] == "D") {
+                    DailyAlarms.scheduleAt(context, p[2].toInt(), at, p[4], p[5])
+                    return@runCatching
+                }
                 val date = LocalDate.parse(p[2])
                 when (p[0]) {
                     "S" -> AlarmScheduler.scheduleLocked(context, date, ShiftType.valueOf(p[3]), at, p[4], p[5])

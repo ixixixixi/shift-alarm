@@ -116,6 +116,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.menuSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<View>(R.id.menuDaily).setOnClickListener {
+            startActivity(Intent(this, DailyActivity::class.java))
+        }
         findViewById<View>(R.id.menuTest).setOnClickListener {
             startActivity(Intent(this, TestActivity::class.java))
         }
@@ -126,6 +129,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        renderDailyMenu()
         syncAndRefresh()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -145,6 +149,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun color(id: Int) = ContextCompat.getColor(this, id)
+
+    /** 메뉴의 "일상 알람" 설명: 켜진 알람 수와 다음 시각 */
+    private fun renderDailyMenu() {
+        val on = DailyAlarms.all(this).filter { it.enabled }
+        val next = on.minByOrNull { it.nextAt() }
+        findViewById<TextView>(R.id.menuDailySub).text = if (next == null) {
+            "근무와 상관없이 자유롭게 알람 만들기"
+        } else {
+            "켜진 알람 ${on.size}개 · 다음 ${next.repeatText()} ${next.time.hm()}"
+        }
+    }
 
     // ---------- 동기화와 화면 그리기 ----------
 

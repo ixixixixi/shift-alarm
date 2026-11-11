@@ -46,6 +46,15 @@
             android:exported="false" />
 
         <activity
+            android:name=".DailyActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".DailyEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".CrashActivity"
             android:exported="false" />
 
@@ -83,6 +92,32 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_alarms_info" />
+        </receiver>
+
+        <!-- 일상 알람 위젯 (크기에 따라 모양이 바뀜) -->
+        <receiver
+            android:name=".DailyWidget"
+            android:exported="true"
+            android:label="일상 알람">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_info" />
+        </receiver>
+
+        <!-- 다음 근무 알람 카드 위젯 (크기에 따라 모양이 바뀜) -->
+        <receiver
+            android:name=".ShiftNextWidget"
+            android:exported="true"
+            android:label="다음 근무 알람 (카드)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_next_info" />
         </receiver>
 
         <receiver

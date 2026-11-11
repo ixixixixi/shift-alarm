@@ -11,7 +11,9 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // 재부팅 뒤 아직 잠금을 안 푼 상태: 설정·캘린더를 읽을 수 없으니 저장해 둔 이름·소리로 바로 울린다
         if (!BootSnapshot.isUnlocked(context)) {
-            if (intent.action != WakeAlarm.ACTION_WAKE && intent.action != AlarmScheduler.ACTION_FIRE) return
+            if (intent.action != WakeAlarm.ACTION_WAKE && intent.action != AlarmScheduler.ACTION_FIRE &&
+                intent.action != DailyAlarms.ACTION_DAILY
+            ) return
             val at = intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L)
             if (System.currentTimeMillis() - at > LATE_LIMIT_MS) return
             RingService.start(
@@ -24,6 +26,15 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         if (intent.action == WakeAlarm.ACTION_WAKE) { onWake(context, intent); return }
+        if (intent.action == DailyAlarms.ACTION_DAILY) {
+            DailyAlarms.onFire(
+                context,
+                intent.getIntExtra(DailyAlarms.EXTRA_ID, -1),
+                intent.getLongExtra(AlarmScheduler.EXTRA_SCHEDULED_AT, 0L),
+                LATE_LIMIT_MS,
+            )
+            return
+        }
         if (intent.action != AlarmScheduler.ACTION_FIRE) return
 
         val date = runCatching {

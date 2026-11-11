@@ -75,6 +75,9 @@ class ShiftWidget : AppWidgetProvider() {
                 val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidget::class.java))
                 if (ids.isNotEmpty()) render(context, manager, ids)
             }
+            // 카드형 위젯들도 같이 갱신
+            ShiftNextWidget.updateAll(context)
+            DailyWidget.updateAll(context)
         }
 
         /** 다가오는 근무 알람: 캘린더 기준, 설정에서 켠 종류만. 건너뛴 날은 OFF로 보여 준다. */

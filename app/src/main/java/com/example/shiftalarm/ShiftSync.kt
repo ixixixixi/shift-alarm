@@ -14,6 +14,7 @@ object ShiftSync {
         try {
             syncInner(context)
         } finally {
+            runCatching { DailyAlarms.syncAll(context) }   // 일상 알람도 다시 확인 (캘린더와 무관)
             BootSnapshot.save(context)       // 재부팅 대비 목록
             ShiftWidget.updateAll(context)   // 홈 화면 위젯도 같이 갱신
         }
