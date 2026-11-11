@@ -4,7 +4,7 @@
     android:id="@+id/dwRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/wcard_brown_pill"
+    android:background="@drawable/widget_pill"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:padding="8dp">
@@ -13,7 +13,7 @@
         android:id="@+id/dwIcon"
         android:layout_width="52dp"
         android:layout_height="52dp"
-        android:background="@drawable/daily_widget_circle">
+        android:background="@drawable/widget_icon_bg">
 
         <ImageView
             android:id="@+id/dwIconImg"
@@ -21,7 +21,7 @@
             android:layout_height="28dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_widget_alarm" />
+            android:src="@drawable/ic_widget_alarm_brown" />
     </FrameLayout>
 
     <LinearLayout
@@ -40,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:textColor="#B3FFFFFF"
+                android:textColor="#7A6656"
                 android:textSize="13sp" />
 
             <TextView
@@ -50,7 +50,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#FFFFFF"
+                android:textColor="#3A2618"
                 android:textSize="36sp" />
         </LinearLayout>
     </LinearLayout>
@@ -61,7 +61,7 @@
             android:layout_height="wrap_content"
             android:letterSpacing="0.15"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
+            android:textColor="#3A2618"
             android:textSize="15sp"
             android:textStyle="bold"
             android:layout_marginStart="18dp" />

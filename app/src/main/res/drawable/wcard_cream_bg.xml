@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 카드 위젯 바탕 (크림색, 교대 알람 목록 위젯과 같은 색) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#EBFFF6EC" />
+    <corners android:radius="28dp" />
+</shape>

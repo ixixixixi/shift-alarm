@@ -26,7 +26,13 @@ import java.time.LocalTime
  */
 object CardWidget {
 
+    private val INK = Color.parseColor("#3A2618")
+    private val SUB = Color.parseColor("#5C4636")
+    private val MUTED = Color.parseColor("#7A6656")
+    private val FADED = Color.parseColor("#B9A08A")
+
     enum class Palette(val pill: Int, val box: Int) {
+        CREAM(R.drawable.widget_pill, R.drawable.wcard_cream_bg),   // 교대 알람 목록 위젯과 같은 크림색
         BROWN(R.drawable.wcard_brown_pill, R.drawable.wcard_brown_bg),
         DAY(R.drawable.wcard_day_pill, R.drawable.wcard_day_bg),
         NIGHT(R.drawable.wcard_night_pill, R.drawable.wcard_night_bg),
@@ -86,34 +92,38 @@ object CardWidget {
             v.setTextViewText(R.id.dwTime, twelve(card.time))
         }
         // 꺼진 알람은 글자를 흐리게
-        v.setTextColor(R.id.dwTime, if (card.on) Color.WHITE else Color.parseColor("#80FFFFFF"))
+        v.setTextColor(R.id.dwTime, if (card.on) INK else FADED)
+        v.setTextColor(R.id.dwAmPm, if (card.on) MUTED else FADED)
+        v.setTextColor(R.id.dwDays, if (card.on) SUB else FADED)
         if (shape != Shape.SMALL) v.setTextViewText(R.id.dwDays, card.line)
-        if (shape == Shape.LARGE) v.setTextViewText(R.id.dwTitle, card.title)
+        if (shape == Shape.LARGE) {
+            v.setTextViewText(R.id.dwTitle, card.title)
+            v.setTextColor(R.id.dwTitle, INK)
+        }
 
         v.setImageViewResource(R.id.dwIconImg, card.icon)
         v.setInt(
             R.id.dwIcon, "setBackgroundResource",
-            if (card.on) R.drawable.daily_widget_circle else R.drawable.daily_widget_circle_off,
+            if (card.on) R.drawable.widget_icon_bg else R.drawable.wcard_circle_off,
         )
         v.setContentDescription(R.id.dwIcon, card.iconDescription)
 
-        // 위젯 어디를 눌러도 켜기/끄기. 켜고 끌 알람이 없을 때만 앱을 연다
+        v.setOnClickPendingIntent(
+            R.id.dwRoot,
+            PendingIntent.getActivity(context, requestBase + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+        )
         val toggle = card.toggle
-        val click = if (toggle == null) {
-            PendingIntent.getActivity(
-                context, requestBase + id % 1000, card.open,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-        } else {
-            PendingIntent.getBroadcast(
-                context, requestBase + 500 + id % 1000, toggle,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-        }
-        v.setOnClickPendingIntent(R.id.dwRoot, click)
-        v.setOnClickPendingIntent(R.id.dwIcon, click)
-        // 꺼진 알람은 오전/오후·요일 줄도 흐리게
-        v.setTextColor(R.id.dwAmPm, if (card.on) Color.parseColor("#D9FFFFFF") else Color.parseColor("#66FFFFFF"))
+        v.setOnClickPendingIntent(
+            R.id.dwIcon,
+            if (toggle == null) {
+                PendingIntent.getActivity(context, requestBase + 500 + id % 1000, card.open, PendingIntent.FLAG_IMMUTABLE)
+            } else {
+                PendingIntent.getBroadcast(
+                    context, requestBase + 500 + id % 1000, toggle,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            },
+        )
         manager.updateAppWidget(id, v)
     }
 
@@ -130,9 +140,9 @@ object CardWidget {
             sb.append(d.ko())
             val picked = d in days
             val color = when {
-                picked && on -> Color.WHITE
-                picked -> Color.parseColor("#B3FFFFFF")
-                else -> Color.parseColor("#59FFFFFF")
+                picked && on -> Color.parseColor("#7A3A12")   // 고른 요일: 진한 갈색 굵게
+                picked -> FADED
+                else -> Color.parseColor("#D9CBBE")           // 안 고른 요일: 흐리게
             }
             sb.setSpan(ForegroundColorSpan(color), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.setSpan(StyleSpan(if (picked) Typeface.BOLD else Typeface.NORMAL), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -205,14 +215,14 @@ class DailyWidget : AppWidgetProvider() {
             val open = Intent(context, DailyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val card = if (a == null) {
                 CardWidget.Card(
-                    null, "＋ 눌러서 알람 만들기", "일상 알람", false, CardWidget.Palette.BROWN,
-                    R.drawable.ic_widget_alarm, open, null, "일상 알람 만들기",
+                    null, "＋ 눌러서 알람 만들기", "일상 알람", false, CardWidget.Palette.CREAM,
+                    R.drawable.ic_widget_alarm_brown, open, null, "일상 알람 만들기",
                 )
             } else {
                 val line = if (a.repeating) CardWidget.weekLine(a.days, a.enabled) else a.repeatText()
                 CardWidget.Card(
-                    a.time, line, a.label.ifBlank { "일상 알람" }, a.enabled, CardWidget.Palette.BROWN,
-                    R.drawable.ic_widget_alarm, open,
+                    a.time, line, a.label.ifBlank { "일상 알람" }, a.enabled, CardWidget.Palette.CREAM,
+                    R.drawable.ic_widget_alarm_brown, open,
                     Intent(context, DailyWidget::class.java).setAction(ACTION_TOGGLE).putExtra(DailyAlarms.EXTRA_ID, a.id),
                     "${a.time.hm()} 알람 " + if (a.enabled) "끄기" else "켜기",
                 )
@@ -314,16 +324,16 @@ class ShiftNextWidget : AppWidgetProvider() {
             val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val card = if (n == null) {
                 CardWidget.Card(
-                    null, "예약된 근무 알람이 없어요", "다음 근무 알람", false, CardWidget.Palette.BROWN,
-                    R.drawable.ic_widget_alarm, open, null, "앱 열기",
+                    null, "예약된 근무 알람이 없어요", "다음 근무 알람", false, CardWidget.Palette.CREAM,
+                    R.drawable.ic_widget_alarm_brown, open, null, "앱 열기",
                 )
             } else {
                 val wake = n.type == null
-                val palette = CardWidget.Palette.BROWN   // 일상 알람 위젯과 같은 갈색 (종류는 아이콘으로 구분)
+                val palette = CardWidget.Palette.CREAM   // 교대 알람 목록 위젯과 같은 크림색 (종류는 아이콘으로 구분)
                 val icon = when (n.type) {
-                    ShiftType.DAY -> R.drawable.ic_widget_sun_white
-                    ShiftType.NIGHT -> R.drawable.ic_widget_moon_white
-                    else -> R.drawable.ic_widget_alarm
+                    ShiftType.DAY -> R.drawable.ic_widget_sun
+                    ShiftType.NIGHT -> R.drawable.ic_widget_moon
+                    else -> R.drawable.ic_widget_alarm_brown
                 }
                 val line = "${n.date.monthValue}월 ${n.date.dayOfMonth}일 (${n.date.dowKo()}) · ${n.title}" +
                     if (n.on) "" else " · 꺼짐"
