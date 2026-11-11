@@ -151,6 +151,10 @@ class DailyWidget : AppWidgetProvider() {
         draw(context, manager, id)   // 크기를 바꾸면 모양도 바꾼다
     }
 
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        appWidgetIds.forEach { setChoice(context, it, AUTO) }
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_TOGGLE) {
             val id = intent.getIntExtra(DailyAlarms.EXTRA_ID, -1)
@@ -163,6 +167,22 @@ class DailyWidget : AppWidgetProvider() {
 
     companion object {
         private const val ACTION_TOGGLE = "com.example.shiftalarm.DAILY_WIDGET_TOGGLE"
+        const val AUTO = 0
+        private const val MAP = "daily_widget_map"
+
+        /** 위젯마다 보여 줄 알람 (알람 id, 0이면 "가장 먼저 울릴 알람") */
+        fun choice(context: Context, widgetId: Int): Int =
+            context.getSharedPreferences(MAP, Context.MODE_PRIVATE).getInt(widgetId.toString(), AUTO)
+
+        fun setChoice(context: Context, widgetId: Int, alarmId: Int) {
+            val p = context.getSharedPreferences(MAP, Context.MODE_PRIVATE).edit()
+            if (alarmId == AUTO) p.remove(widgetId.toString()) else p.putInt(widgetId.toString(), alarmId)
+            p.apply()
+        }
+
+        fun draw(context: Context, widgetId: Int) {
+            runCatching { draw(context, AppWidgetManager.getInstance(context), widgetId) }
+        }
 
         fun updateAll(context: Context) {
             runCatching {
@@ -171,15 +191,16 @@ class DailyWidget : AppWidgetProvider() {
             }
         }
 
-        /** 켜진 알람 중 가장 먼저 울릴 것. 없으면 가장 이른 시간의 꺼진 알람 */
-        private fun pick(context: Context): DailyAlarm? {
+        /** 이 위젯에 고른 알람. 고르지 않았거나 지워졌으면 켜진 알람 중 가장 먼저 울릴 것 */
+        private fun pick(context: Context, widgetId: Int): DailyAlarm? {
             val all = DailyAlarms.all(context)
+            all.firstOrNull { it.id == choice(context, widgetId) }?.let { return it }
             val now = LocalDateTime.now()
             return all.filter { it.enabled }.minByOrNull { it.nextAt(now) } ?: all.firstOrNull()
         }
 
         private fun draw(context: Context, m: AppWidgetManager, id: Int) {
-            val a = pick(context)
+            val a = pick(context, id)
             val open = Intent(context, DailyActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             val card = if (a == null) {
                 CardWidget.Card(

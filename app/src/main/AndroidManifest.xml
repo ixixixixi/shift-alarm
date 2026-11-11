@@ -49,6 +49,15 @@
             android:name=".DailyActivity"
             android:exported="false" />
 
+        <!-- 일상 알람 위젯에 어떤 알람을 보일지 고르는 화면 -->
+        <activity
+            android:name=".DailyWidgetConfigActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".DailyEditActivity"
             android:exported="false"
