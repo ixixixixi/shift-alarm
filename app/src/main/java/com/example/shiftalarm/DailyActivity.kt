@@ -162,6 +162,7 @@ class DailyEditActivity : AppCompatActivity() {
         for (d in order) {
             val b = AppCompatButton(this, null, 0).apply {
                 text = d.ko()
+                gravity = android.view.Gravity.CENTER
                 textSize = 16f
                 isAllCaps = false
                 stateListAnimator = null

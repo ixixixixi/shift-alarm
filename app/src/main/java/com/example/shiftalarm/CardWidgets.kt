@@ -318,11 +318,7 @@ class ShiftNextWidget : AppWidgetProvider() {
                 )
             } else {
                 val wake = n.type == null
-                val palette = when (n.type) {
-                    ShiftType.DAY -> CardWidget.Palette.DAY
-                    ShiftType.NIGHT -> CardWidget.Palette.NIGHT
-                    else -> CardWidget.Palette.WAKE
-                }
+                val palette = CardWidget.Palette.BROWN   // 일상 알람 위젯과 같은 갈색 (종류는 아이콘으로 구분)
                 val icon = when (n.type) {
                     ShiftType.DAY -> R.drawable.ic_widget_sun_white
                     ShiftType.NIGHT -> R.drawable.ic_widget_moon_white
