@@ -102,10 +102,12 @@
                     android:layout_marginTop="16dp"
                     android:text="어떤 알람음으로 울릴까요?" />
 
+                <!-- 글자 기준선 맞춤을 끄면 이모지 때문에 버튼이 아래로 밀려 잘리지 않는다 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
                     android:divider="@drawable/space_8"
                     android:orientation="horizontal"
                     android:showDividers="middle">
