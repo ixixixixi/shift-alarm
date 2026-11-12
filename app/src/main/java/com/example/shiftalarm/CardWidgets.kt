@@ -26,10 +26,10 @@ import java.time.LocalTime
  */
 object CardWidget {
 
-    private val INK = Color.parseColor("#3A2618")
-    private val SUB = Color.parseColor("#5C4636")
-    private val MUTED = Color.parseColor("#7A6656")
-    private val FADED = Color.parseColor("#B9A08A")
+    private val INK = Color.parseColor("#17233B")
+    private val SUB = Color.parseColor("#46536B")
+    private val MUTED = Color.parseColor("#63708A")
+    private val FADED = Color.parseColor("#9AA7BC")
 
     enum class Palette(val pill: Int, val box: Int) {
         CREAM(R.drawable.widget_pill, R.drawable.wcard_cream_bg),   // 교대 알람 목록 위젯과 같은 크림색
@@ -153,9 +153,9 @@ object CardWidget {
             sb.append(d.ko())
             val picked = d in days
             val color = when {
-                picked && on -> Color.parseColor("#7A3A12")   // 고른 요일: 진한 갈색 굵게
+                picked && on -> Color.parseColor("#36548F")   // 고른 요일: 진한 갈색 굵게
                 picked -> FADED
-                else -> Color.parseColor("#D9CBBE")           // 안 고른 요일: 흐리게
+                else -> Color.parseColor("#D5DBE6")           // 안 고른 요일: 흐리게
             }
             sb.setSpan(ForegroundColorSpan(color), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.setSpan(StyleSpan(if (picked) Typeface.BOLD else Typeface.NORMAL), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

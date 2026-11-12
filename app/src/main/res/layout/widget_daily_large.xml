@@ -16,7 +16,7 @@
         android:maxLines="1"
         android:ellipsize="end"
         android:text="일상 알람"
-        android:textColor="#3A2618"
+        android:textColor="#17233B"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
-                android:textColor="#7A6656"
+                android:textColor="#63708A"
                 android:textSize="15sp" />
 
             <TextView
@@ -52,7 +52,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#3A2618"
+                android:textColor="#17233B"
                 android:textSize="50sp" />
         </LinearLayout>
 
@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:letterSpacing="0.15"
             android:maxLines="1"
-            android:textColor="#3A2618"
+            android:textColor="#17233B"
             android:textSize="17sp"
             android:textStyle="bold"
             android:layout_marginTop="6dp" />

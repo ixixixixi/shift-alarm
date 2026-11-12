@@ -139,14 +139,14 @@ class ShiftWidget : AppWidgetProvider() {
                 views.setTextViewText(r[4], "${row.date.monthValue}월 ${row.date.dayOfMonth}일 (${row.date.dowKo()})")
 
                 // 꺼진 알람은 글자를 흐리게
-                val main = if (row.on) Color.parseColor("#3A2618") else Color.parseColor("#B9A08A")
-                val sub = if (row.on) Color.parseColor("#5C4636") else Color.parseColor("#B9A08A")
+                val main = if (row.on) Color.parseColor("#17233B") else Color.parseColor("#9AA7BC")
+                val sub = if (row.on) Color.parseColor("#46536B") else Color.parseColor("#9AA7BC")
                 views.setTextColor(r[2], main)
                 views.setTextColor(r[3], sub)
                 views.setTextColor(r[4], sub)
 
                 views.setTextViewText(r[5], if (row.on) "ON" else "OFF")
-                views.setTextColor(r[5], if (row.on) Color.WHITE else Color.parseColor("#7A6656"))
+                views.setTextColor(r[5], if (row.on) Color.WHITE else Color.parseColor("#63708A"))
                 views.setInt(
                     r[5], "setBackgroundResource",
                     when {
@@ -172,7 +172,7 @@ class ShiftWidget : AppWidgetProvider() {
                 views.setOnClickPendingIntent(r[5], toggle)
                 views.setViewVisibility(r[5], if (row.passed) View.GONE else View.VISIBLE)
                 if (row.passed) {
-                    views.setTextColor(r[2], Color.parseColor("#B9A08A"))
+                    views.setTextColor(r[2], Color.parseColor("#9AA7BC"))
                     views.setTextViewText(r[4], "${row.date.monthValue}월 ${row.date.dayOfMonth}일 (${row.date.dowKo()}) · 근무 중")
                 }
 
@@ -183,7 +183,7 @@ class ShiftWidget : AppWidgetProvider() {
                 } else {
                     views.setViewVisibility(r[6], View.VISIBLE)
                     views.setTextViewText(r[6], "기상 ${w.time.hm()}\n${if (w.on) "ON" else "OFF"}")
-                    views.setTextColor(r[6], if (w.on) Color.WHITE else Color.parseColor("#7A6656"))
+                    views.setTextColor(r[6], if (w.on) Color.WHITE else Color.parseColor("#63708A"))
                     views.setInt(
                         r[6], "setBackgroundResource",
                         if (w.on) R.drawable.widget_wake_on else R.drawable.widget_toggle_off,

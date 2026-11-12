@@ -42,7 +42,7 @@
                 android:id="@+id/dwAmPm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="#7A6656"
+                android:textColor="#63708A"
                 android:textSize="12sp" />
 
             <TextView
@@ -51,7 +51,7 @@
                 android:layout_height="wrap_content"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#3A2618"
+                android:textColor="#17233B"
                 android:textSize="24sp"
                 android:textStyle="bold" />
         </LinearLayout>
