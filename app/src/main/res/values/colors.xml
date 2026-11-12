@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 디자인 변경 (2026-11-12): 깔끔한 카드형 + 연한 파랑. 색 이름은 그대로 두고 값만 교체 -->
+    <!-- 디자인 변경 (2026-11-12): 깔끔한 카드형 + 진한 파랑 (사용자 피드백으로 연한 파랑에서 되돌림). 색 이름은 그대로 두고 값만 교체 -->
     <color name="cream">#F2F4F7</color>
     <color name="card">#FFFFFF</color>
     <color name="line">#DCE1E9</color>
     <color name="line_soft">#E6EBF2</color>
     <color name="dash">#C9D7F5</color>
-    <color name="brown">#5B83E2</color>
-    <color name="brown_dark">#36548F</color>
-    <color name="brown_chip">#4A6FD0</color>
+    <color name="brown">#2456C8</color>
+    <color name="brown_dark">#1D47AC</color>
+    <color name="brown_chip">#1D47AC</color>
     <color name="ink">#17233B</color>
     <color name="ink_soft">#46536B</color>
     <color name="muted">#63708A</color>
@@ -23,8 +23,8 @@
     <color name="bad_bg">#FDE8E8</color>
     <color name="bad_fg">#D64545</color>
     <color name="day_tint">#E3ECFF</color>
-    <color name="day_fg">#4A6FD0</color>
-    <color name="day_tag">#3D5FAD</color>
+    <color name="day_fg">#2456C8</color>
+    <color name="day_tag">#1D47AC</color>
     <color name="night_tint">#ECE7FF</color>
     <color name="night_fg">#6B4FD8</color>
     <color name="night_tag">#5B45B8</color>
@@ -32,5 +32,5 @@
     <color name="off_fg">#7A8699</color>
     <color name="stop">#D64545</color>
     <color name="stop_dark">#B93636</color>
-    <color name="launcher_bg">#5B83E2</color>
+    <color name="launcher_bg">#2456C8</color>
 </resources>

@@ -153,7 +153,7 @@ object CardWidget {
             sb.append(d.ko())
             val picked = d in days
             val color = when {
-                picked && on -> Color.parseColor("#36548F")   // 고른 요일: 진한 갈색 굵게
+                picked && on -> Color.parseColor("#1D47AC")   // 고른 요일: 진한 갈색 굵게
                 picked -> FADED
                 else -> Color.parseColor("#D5DBE6")           // 안 고른 요일: 흐리게
             }

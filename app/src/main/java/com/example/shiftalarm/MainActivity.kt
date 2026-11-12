@@ -167,6 +167,7 @@ class MainActivity : AppCompatActivity() {
         val rows: List<AlarmRow>,
         val storedCount: Int,
         val registeredCount: Int,
+        val week: List<AlarmRow?>,
     )
 
     /** 목록에서 누른 알람을 끌지 / 다시 켤지 물어본다 */
@@ -253,14 +254,17 @@ class MainActivity : AppCompatActivity() {
     private fun loadSnapshot(app: Context): Snapshot {
         val today = LocalDate.now()
         val now = System.currentTimeMillis()
-        val withYesterday = ShiftCalendar.readShifts(app, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
-        val wanted = withYesterday.filterKeys { !it.isBefore(today) }
+        // 이번 주 월요일이 오늘보다 앞이면 그 전날(일요일 근무)까지 읽어야 주간 줄과 기상 알람이 맞는다
+        val weekStart = today.with(java.time.DayOfWeek.MONDAY)
+        val readFrom = minOf(today.minusDays(1), weekStart.minusDays(1))
+        val allShifts = ShiftCalendar.readShifts(app, readFrom, today.plusDays(ShiftSync.DAYS_AHEAD))
+        val wanted = allShifts.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(app)
         val skipped = SkipStore.all(app)
 
         // 야간 뒤 기상 알람
         fun wakeOf(date: LocalDate, shift: DayShift): WakeInfo? {
-            val kind = WakeAlarm.kindFor(withYesterday[date.minusDays(1)], shift) ?: return null
+            val kind = WakeAlarm.kindFor(allShifts[date.minusDays(1)], shift) ?: return null
             val time = WakeAlarm.storedTime(app, date) ?: AlarmSettings.wakeTime(app, kind)
             return WakeInfo(
                 kind = kind,
@@ -273,7 +277,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        val rows = wanted.toSortedMap().map { (date, shift) ->
+        fun buildRow(date: LocalDate, shift: DayShift): AlarmRow =
             if (shift.type == ShiftType.OFF) {
                 AlarmRow(
                     date, shift.type, shift.title, null, registered = false, passed = false,
@@ -292,12 +296,18 @@ class MainActivity : AppCompatActivity() {
                     wake = wakeOf(date, shift),
                 )
             }
+
+        val rows = wanted.toSortedMap().map { (date, shift) -> buildRow(date, shift) }
+        // 이번 주 월~일 (지난 요일도 보여 준다)
+        val week = (0L..6L).map { off ->
+            val d = weekStart.plusDays(off)
+            allShifts[d]?.let { buildRow(d, it) }
         }
 
         val registeredCount = stored.values.count {
             AlarmScheduler.isRegistered(app, it.date, it.type)
         }
-        return Snapshot(rows, stored.size, registeredCount)
+        return Snapshot(rows, stored.size, registeredCount, week)
     }
 
     private fun render(s: Snapshot) {
@@ -351,6 +361,8 @@ class MainActivity : AppCompatActivity() {
         regIcon.setImageResource(if (ok) R.drawable.ic_check else R.drawable.ic_warn)
         regText.text = label
 
+        renderWeek(s.week)
+
         // 예약 알람 목록
         listAdapter.submit(s.rows)
         // 5줄 이하면 내용만큼, 그보다 많으면 360dp 안에서 스크롤
@@ -363,6 +375,42 @@ class MainActivity : AppCompatActivity() {
         else "캘린더 권한을 허용하면 근무 일정을 읽어 와요"
 
         refreshLive()
+    }
+
+    /** 이번 주 교대 가로 줄: 월~일, 오늘은 연한 파랑으로 채우고 지난 날은 흐리게 */
+    private fun renderWeek(week: List<AlarmRow?>) {
+        val today = LocalDate.now()
+        val cellIds = listOf(
+            R.id.weekDay0, R.id.weekDay1, R.id.weekDay2, R.id.weekDay3,
+            R.id.weekDay4, R.id.weekDay5, R.id.weekDay6,
+        )
+        week.forEachIndexed { i, row ->
+            val cell = findViewById<View>(cellIds[i])
+            val date = today.with(java.time.DayOfWeek.MONDAY).plusDays(i.toLong())
+            val dow = cell.findViewById<TextView>(R.id.cellDow)
+            val dateText = cell.findViewById<TextView>(R.id.cellDate)
+            val chip = cell.findViewById<TextView>(R.id.cellChip)
+            val time = cell.findViewById<TextView>(R.id.cellTime)
+            val isToday = date == today
+            dow.text = if (isToday) "${date.dowKo()} · 오늘" else date.dowKo()
+            dateText.text = date.dayOfMonth.toString()
+            cell.backgroundTintList =
+                ColorStateList.valueOf(color(if (isToday) R.color.tint else R.color.card))
+            cell.alpha = if (date.isBefore(today)) 0.5f else 1f
+            dateText.setTextColor(color(if (isToday) R.color.brown else R.color.ink))
+            dow.setTextColor(color(if (isToday) R.color.brown else R.color.muted))
+            if (row == null) {
+                chip.text = "—"
+                chip.backgroundTintList = ColorStateList.valueOf(color(R.color.off_tint))
+                chip.setTextColor(color(R.color.off_fg))
+                time.text = "—"
+            } else {
+                chip.text = row.type.name
+                chip.backgroundTintList = ColorStateList.valueOf(color(ShiftLook.tint(row.type)))
+                chip.setTextColor(color(ShiftLook.fg(row.type)))
+                time.text = row.timeText ?: "—"
+            }
+        }
     }
 
     private fun refreshLive() {
