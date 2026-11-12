@@ -13,12 +13,19 @@ import java.time.LocalDate
  * 교대 달력 가로 줄: 한 페이지가 한 주(월~일).
  * DAY / NIGHT 글자(칩)를 누르면 그날 알람이 꺼졌다 켜진다.
  * 켜진 날은 칩이 진한 색으로 꽉 차고, 꺼진 날은 흐리게 보인다.
+ * 날짜 칸을 누르면 그날 일상 알람을 만들거나 고친다.
+ * 기상 알람과 일상 알람은 켜져 있을 때만 칸 아래에 작게 보인다 (꺼진 날은 안 보인다).
  */
 class WeekPagerAdapter(
     private val onChipClick: (AlarmRow) -> Unit,
+    private val onDateClick: (LocalDate, DailyAlarm?) -> Unit = { _, _ -> },
 ) : RecyclerView.Adapter<WeekPagerAdapter.Holder>() {
 
-    data class Page(val start: LocalDate, val cells: List<AlarmRow?>)
+    data class Page(
+        val start: LocalDate,
+        val cells: List<AlarmRow?>,
+        val dailies: Map<LocalDate, DailyAlarm> = emptyMap(),
+    )
 
     private var pages: List<Page> = emptyList()
 
@@ -108,6 +115,34 @@ class WeekPagerAdapter(
                             chip.setOnClickListener { onChipClick(row) }
                         }
                     }
+                }
+
+                // 기상 알람: 켜져 있을 때만 보인다 (꺼진 날·지난 알람은 아예 안 보인다)
+                val wakeText = cell.findViewById<TextView>(R.id.cellWake)
+                val w = row?.wake
+                if (w != null && !w.skipped && !w.disabled && !w.passed) {
+                    wakeText.visibility = View.VISIBLE
+                    wakeText.text = "기상 ${w.timeText}"
+                } else {
+                    wakeText.visibility = View.GONE
+                }
+
+                // 그날 일상 알람: 켜져 있을 때만 보인다
+                val dailyText = cell.findViewById<TextView>(R.id.cellDaily)
+                val daily = page.dailies[date]
+                if (daily != null && daily.enabled) {
+                    dailyText.visibility = View.VISIBLE
+                    dailyText.text = "일상 ${daily.time.hm()}"
+                } else {
+                    dailyText.visibility = View.GONE
+                }
+
+                // 날짜 칸을 누르면 그날 일상 알람 편집 (지난 날짜는 제외)
+                cell.setOnClickListener(null)
+                cell.isClickable = false
+                if (!date.isBefore(today)) {
+                    cell.isClickable = true
+                    cell.setOnClickListener { onDateClick(date, daily) }
                 }
             }
         }

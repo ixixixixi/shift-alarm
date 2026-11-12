@@ -61,6 +61,7 @@
                 android:padding="18dp">
 
                 <TextView
+                    android:id="@+id/editRepeatTitle"
                     style="@style/Jua"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -68,6 +69,7 @@
                     android:textSize="20sp" />
 
                 <TextView
+                    android:id="@+id/editRepeatHint"
                     style="@style/Muted"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -85,6 +87,7 @@
                     android:showDividers="middle" />
 
                 <LinearLayout
+                    android:id="@+id/editDayShortcuts"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"

@@ -50,7 +50,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var alarmList: RecyclerView
     private lateinit var weekPager: RecyclerView
     private lateinit var weekRangeText: TextView
-    private val weekAdapter = WeekPagerAdapter(onChipClick = { row -> toggleSkip(row) })
+    private val weekAdapter = WeekPagerAdapter(
+        onChipClick = { row -> toggleSkip(row) },
+        onDateClick = { date, daily -> openDailyEditor(date, daily) },
+    )
     private var weekInitDone = false
     private val listAdapter = AlarmListAdapter(
         onToggle = { row -> confirmToggle(row) },
@@ -196,6 +199,14 @@ class MainActivity : AppCompatActivity() {
         val weeks: List<WeekPagerAdapter.Page>,
     )
 
+    /** 주간 줄에서 날짜를 누르면 그날 일상 알람 편집 화면을 연다 (있으면 그 알람을 고친다) */
+    private fun openDailyEditor(date: LocalDate, existing: DailyAlarm?) {
+        val intent = Intent(this, DailyEditActivity::class.java)
+        if (existing != null) intent.putExtra(DailyAlarms.EXTRA_ID, existing.id)
+        else intent.putExtra(DailyAlarms.EXTRA_DATE, date.toString())
+        startActivity(intent)
+    }
+
     /** 목록에서 누른 알람을 끌지 / 다시 켤지 물어본다 */
     private fun confirmToggle(row: AlarmRow) {
         val what = "${row.date.md()} (${row.date.dowKo()}) ${row.title} ${row.timeText.orEmpty()}"
@@ -326,6 +337,8 @@ class MainActivity : AppCompatActivity() {
             }
 
         val rows = wanted.toSortedMap().map { (date, shift) -> buildRow(date, shift) }
+        // 날짜 지정 일상 알람 (주간 줄 표시와 날짜 탭 편집용)
+        val dailyByDate = DailyAlarms.all(app).filter { it.date != null }.associateBy { it.date!! }
         // 달력 페이지: 지난 주(0) · 이번 주(1) · 다음 주(2)부터 4주 뒤(5)까지
         val weeks = (0L..5L).map { w ->
             val start = firstWeekStart.plusWeeks(w)
@@ -335,6 +348,7 @@ class MainActivity : AppCompatActivity() {
                     val d = start.plusDays(off)
                     allShifts[d]?.let { buildRow(d, it) }
                 },
+                dailyByDate,
             )
         }
 

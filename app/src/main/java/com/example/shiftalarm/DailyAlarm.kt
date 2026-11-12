@@ -15,6 +15,7 @@ import java.time.ZoneId
 /**
  * 일상 알람 하나. 캘린더 근무와 상관없이 사용자가 직접 만든다 (휴대폰 시계 앱 알람처럼).
  * days가 비어 있으면 한 번만 울리는 알람이고, 울린 뒤 저절로 꺼진다.
+ * date가 있으면 그 날짜에 한 번만 울린다 (주간 줄에서 날짜를 눌러 만든 알람).
  */
 data class DailyAlarm(
     val id: Int,
@@ -23,11 +24,13 @@ data class DailyAlarm(
     val label: String = "",
     val sound: String = "",          // 빈 값이면 휴대폰 기본 알람음
     val enabled: Boolean = true,
+    val date: LocalDate? = null,      // 날짜 지정 알람이면 그날 한 번만 (days와 함께 쓰지 않는다)
 ) {
     val repeating: Boolean get() = days.isNotEmpty()
 
-    /** 다음에 울릴 시각 (지금 이후). */
+    /** 다음에 울릴 시각. 날짜 지정 알람은 그 날짜 시각 그대로 (이미 지났을 수 있다). */
     fun nextAt(now: LocalDateTime = LocalDateTime.now()): LocalDateTime {
+        if (date != null) return date.atTime(time)
         var date = now.toLocalDate()
         repeat(8) {
             val at = date.atTime(time)
@@ -37,8 +40,13 @@ data class DailyAlarm(
         return now.toLocalDate().plusDays(1).atTime(time)
     }
 
+    /** 날짜 지정 알람인데 그 시각이 이미 지났는지 */
+    fun isExpired(now: LocalDateTime = LocalDateTime.now()): Boolean =
+        date != null && !date.atTime(time).isAfter(now)
+
     /** "매일", "평일", "주말", "월 · 수 · 금" 또는 한 번 알람이면 "11월 12일 (목)" */
     fun repeatText(now: LocalDateTime = LocalDateTime.now()): String = when {
+        date != null -> "${date.monthValue}월 ${date.dayOfMonth}일 (${date.dowKo()})"
         days.size == 7 -> "매일"
         days == WEEKDAYS -> "평일"
         days == WEEKEND -> "주말"
@@ -62,6 +70,7 @@ fun DayOfWeek.ko(): String = when (this) {
 object DailyAlarms {
     const val ACTION_DAILY = "com.example.shiftalarm.ACTION_DAILY"
     const val EXTRA_ID = "dailyId"
+    const val EXTRA_DATE = "dailyDate"
     private const val PREFS = "daily_alarms"
     private const val KEY = "list"
 
@@ -127,6 +136,7 @@ object DailyAlarms {
         .put("label", a.label)
         .put("sound", a.sound)
         .put("enabled", a.enabled)
+        .put("date", a.date?.toString() ?: "")
 
     private fun fromJson(o: JSONObject): DailyAlarm {
         val d = o.optJSONArray("days") ?: JSONArray()
@@ -137,6 +147,8 @@ object DailyAlarms {
             label = o.optString("label"),
             sound = o.optString("sound"),
             enabled = o.optBoolean("enabled", true),
+            date = o.optString("date").takeIf { it.isNotBlank() }
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         )
     }
 
@@ -159,7 +171,14 @@ object DailyAlarms {
 
     fun displayLabel(alarm: DailyAlarm) = alarm.label.ifBlank { "일상 알람" }
 
-    fun schedule(c: Context, alarm: DailyAlarm) = scheduleAt(c, alarm.id, triggerMillis(alarm), displayLabel(alarm), alarm.sound)
+    fun schedule(c: Context, alarm: DailyAlarm) {
+        // 날짜 지정 알람은 그 시각이 지났으면 걸지 않는다 (지난 시각으로 걸면 바로 울려 버린다)
+        if (alarm.date != null && triggerMillis(alarm) <= System.currentTimeMillis()) {
+            cancel(c, alarm.id)
+            return
+        }
+        scheduleAt(c, alarm.id, triggerMillis(alarm), displayLabel(alarm), alarm.sound)
+    }
 
     /** 재부팅 직후(잠금 해제 전)에도 쓰므로 설정을 읽지 않는다 */
     fun scheduleAt(c: Context, id: Int, at: Long, label: String, sound: String) {
@@ -177,9 +196,15 @@ object DailyAlarms {
         }
     }
 
-    /** 켜진 일상 알람을 모두 다시 건다 (앱 열기, 재부팅, 강제 종료 뒤 복구) */
+    /** 켜진 일상 알람을 모두 다시 건다 (앱 열기, 재부팅, 강제 종료 뒤 복구). 지난 날짜 지정 알람은 꺼진 것으로 정리한다 */
     fun syncAll(c: Context) {
-        for (a in all(c)) if (a.enabled) schedule(c, a) else cancel(c, a.id)
+        val now = LocalDateTime.now()
+        var changed = false
+        val list = all(c).map { a ->
+            if (a.enabled && a.isExpired(now)) { changed = true; a.copy(enabled = false) } else a
+        }
+        if (changed) write(c, list)
+        for (a in list) if (a.enabled) schedule(c, a) else cancel(c, a.id)
     }
 
     /** 알람 시각에 불린다. 울릴지 정하고, 반복 알람이면 다음 날짜를 건다. */

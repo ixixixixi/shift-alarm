@@ -1,8 +1,11 @@
 package com.example.shiftalarm
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -40,6 +43,20 @@ class DailyAlarmTest {
         val a = DailyAlarm(1, LocalTime.of(6, 0), setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.FRIDAY))
         assertEquals("월 · 금 · 일", a.repeatText(now))
         assertEquals(LocalDateTime.of(2026, 11, 13, 6, 0), a.nextAt(now))   // 수 → 금
+    }
+
+    @Test fun datedOnce() {
+        val a = DailyAlarm(1, LocalTime.of(6, 30), date = LocalDate.of(2026, 11, 20))
+        assertEquals(LocalDateTime.of(2026, 11, 20, 6, 30), a.nextAt(now))
+        assertEquals("11월 20일 (금)", a.repeatText(now))
+        assertFalse(a.isExpired(now))
+    }
+
+    @Test fun datedExpired() {
+        val a = DailyAlarm(1, LocalTime.of(6, 0), date = LocalDate.of(2026, 11, 11))
+        assertTrue(a.isExpired(now))   // 오늘 06:00은 지금(12:00) 기준 지났다
+        val later = DailyAlarm(1, LocalTime.of(17, 0), date = LocalDate.of(2026, 11, 11))
+        assertFalse(later.isExpired(now))
     }
 
     @Test fun sameDayLaterRepeating() {

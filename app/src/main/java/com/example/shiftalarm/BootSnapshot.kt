@@ -48,7 +48,9 @@ object BootSnapshot {
             }
             for (d in DailyAlarms.all(context)) {
                 if (!d.enabled) continue
-                lines += listOf("D", DailyAlarms.triggerMillis(d), d.id, "", DailyAlarms.displayLabel(d), d.sound)
+                val at = DailyAlarms.triggerMillis(d)
+                if (at <= now) continue
+                lines += listOf("D", at, d.id, "", DailyAlarms.displayLabel(d), d.sound)
                     .joinToString(SEP)
             }
             prefs(context).edit().putStringSet(KEY, lines).apply()

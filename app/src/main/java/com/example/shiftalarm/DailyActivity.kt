@@ -23,6 +23,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 
 /** 일상 알람 목록: 근무표와 상관없이 자유롭게 만드는 알람 */
@@ -125,6 +126,7 @@ class DailyEditActivity : AppCompatActivity() {
     private var time: LocalTime = LocalTime.of(7, 0)
     private val days = mutableSetOf<DayOfWeek>()
     private var sound = ""
+    private var fixedDate: LocalDate? = null   // 날짜 지정 모드 (주간 줄에서 날짜를 눌러 들어온 경우)
     private val dayButtons = mutableMapOf<DayOfWeek, AppCompatButton>()
 
     private lateinit var timeText: TextView
@@ -179,6 +181,17 @@ class DailyEditActivity : AppCompatActivity() {
                 visibility = View.VISIBLE
                 setOnClickListener { confirmDelete(existing) }
             }
+        }
+
+        // 날짜 지정 모드: 요일 반복 대신 고른 날짜에 한 번만 울린다
+        fixedDate = existing?.date
+            ?: intent.getStringExtra(DailyAlarms.EXTRA_DATE)
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (fixedDate != null) {
+            findViewById<TextView>(R.id.editRepeatTitle).text = "날짜"
+            findViewById<TextView>(R.id.editRepeatHint).text = "고른 날짜에 한 번만 울리고 저절로 꺼져요"
+            findViewById<View>(R.id.editDays).visibility = View.GONE
+            findViewById<View>(R.id.editDayShortcuts).visibility = View.GONE
         }
 
         // 요일 버튼 7개
@@ -259,6 +272,11 @@ class DailyEditActivity : AppCompatActivity() {
     }
 
     private fun renderDays() {
+        val fd = fixedDate
+        if (fd != null) {
+            repeatText.text = "${fd.md()} (${fd.dowKo()}) ${time.hm()}에 한 번 울려요"
+            return
+        }
         for ((d, b) in dayButtons) {
             val on = d in days
             b.setBackgroundResource(if (on) R.drawable.btn_primary else R.drawable.btn_outline)
@@ -307,13 +325,19 @@ class DailyEditActivity : AppCompatActivity() {
     }
 
     private fun save() {
+        val fd = fixedDate
+        if (fd != null && !fd.atTime(time).isAfter(java.time.LocalDateTime.now())) {
+            Toast.makeText(this, "이미 지난 시간이에요. 시간을 다시 골라 주세요", Toast.LENGTH_SHORT).show()
+            return
+        }
         val alarm = DailyAlarm(
             id = if (id > 0) id else DailyAlarms.newId(this),
             time = time,
-            days = days.toSet(),
+            days = if (fd != null) emptySet() else days.toSet(),
             label = label.text.toString().trim(),
             sound = sound,
             enabled = true,
+            date = fd,
         )
         DailyAlarms.save(this, alarm)
         Toast.makeText(this, "${alarm.repeatText()} ${time.hm()}에 울려요", Toast.LENGTH_SHORT).show()
