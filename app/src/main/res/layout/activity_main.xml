@@ -109,6 +109,7 @@
 
             <!-- 다음 알람 -->
             <LinearLayout
+                android:id="@+id/heroCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_hero"
@@ -125,6 +126,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/heroLabel"
                         style="@style/Body"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

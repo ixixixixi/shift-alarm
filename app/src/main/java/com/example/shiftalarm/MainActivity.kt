@@ -36,6 +36,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private lateinit var greetText: TextView
+    private lateinit var heroCard: View
+    private lateinit var heroLabel: TextView
     private lateinit var regChip: View
     private lateinit var regIcon: ImageView
     private lateinit var regText: TextView
@@ -84,6 +86,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         greetText = findViewById(R.id.greetText)
+        heroCard = findViewById(R.id.heroCard)
+        heroLabel = findViewById(R.id.heroLabel)
         regChip = findViewById(R.id.regChip)
         regIcon = findViewById(R.id.regIcon)
         regText = findViewById(R.id.regText)
@@ -391,6 +395,9 @@ class MainActivity : AppCompatActivity() {
         regIcon.setImageResource(if (ok) R.drawable.ic_check else R.drawable.ic_warn)
         regText.text = label
 
+        // 건너뛴 알람이면 히어로 카드 전체를 연한 하늘색으로 (글자는 진하게 바꿔 읽히게)
+        applyHeroSkipped(n?.skipped == true)
+
         // 교대 달력: 처음엔 이번 주(페이지 1), 그 뒤로는 보던 주를 유지한다
         weekAdapter.submit(s.weeks)
         if (!weekInitDone) {
@@ -411,6 +418,23 @@ class MainActivity : AppCompatActivity() {
         else "캘린더 권한을 허용하면 근무 일정을 읽어 와요"
 
         refreshLive()
+    }
+
+    /** 다음 알람 건너뜀 상태에 따라 히어로 카드 색을 바꾼다 */
+    private fun applyHeroSkipped(skipped: Boolean) {
+        heroCard.background = ContextCompat.getDrawable(
+            this, if (skipped) R.drawable.bg_hero_skipped else R.drawable.bg_hero,
+        )
+        val white = color(android.R.color.white)
+        heroLabel.setTextColor(color(if (skipped) R.color.brown_dark else R.color.on_brown_soft))
+        nextDateText.setTextColor(color(if (skipped) R.color.ink else android.R.color.white))
+        nextTimeText.setTextColor(color(if (skipped) R.color.brown_dark else android.R.color.white))
+        nextSubText.setTextColor(color(if (skipped) R.color.ink_soft else R.color.on_brown_soft))
+        regChip.backgroundTintList =
+            ColorStateList.valueOf(color(if (skipped) R.color.tint else R.color.brown_chip))
+        regText.setTextColor(if (skipped) color(R.color.brown_dark) else white)
+        regIcon.imageTintList =
+            ColorStateList.valueOf(if (skipped) color(R.color.brown_dark) else white)
     }
 
     /** 달력 위에 보이는 주 범위 표시: "11/09 ~ 11/15 · 이번 주" */

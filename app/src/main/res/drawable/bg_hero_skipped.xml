@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 다음 알람을 건너뛴 상태의 히어로 카드: 연한 하늘색 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:top="8dp"><shape><solid android:color="@color/tint_shadow" /><corners android:radius="28dp" /></shape></item>
+    <item android:bottom="8dp"><shape><gradient android:angle="135" android:startColor="#CFE4FD" android:endColor="#9CC4F6" /><corners android:radius="28dp" /></shape></item>
+</layer-list>
