@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 위젯 알람 한 줄의 둥근 바탕 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#EBFFF6EC" />
+    <solid android:color="#EBFFFFFF" />
     <corners android:radius="999dp" />
 </shape>
