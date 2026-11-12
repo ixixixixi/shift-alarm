@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 주간 페이지 한 장: 월~일 7칸 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:divider="@drawable/space_8"
+    android:orientation="horizontal"
+    android:showDividers="middle">
+
+    <include
+        android:id="@+id/weekCell0"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell1"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell2"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell3"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell4"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell5"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+
+    <include
+        android:id="@+id/weekCell6"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        layout="@layout/view_week_day" />
+</LinearLayout>

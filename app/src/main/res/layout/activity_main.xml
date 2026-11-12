@@ -207,7 +207,7 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- 이번 주 교대 (날짜별 가로 줄) -->
+            <!-- 교대 달력 (날짜별 가로 줄, 옆으로 밀면 다른 주) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -216,70 +216,41 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <TextView
-                    style="@style/Jua"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="이번 주 교대 · 날짜별"
-                    android:textSize="20sp" />
-
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:divider="@drawable/space_8"
-                    android:orientation="horizontal"
-                    android:showDividers="middle">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <include
-                        android:id="@+id/weekDay0"
+                    <TextView
+                        style="@style/Jua"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        layout="@layout/view_week_day" />
+                        android:text="교대 · 날짜별"
+                        android:textSize="20sp" />
 
-                    <include
-                        android:id="@+id/weekDay1"
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/weekRangeText"
+                        style="@style/Muted"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
-
-                    <include
-                        android:id="@+id/weekDay2"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
-
-                    <include
-                        android:id="@+id/weekDay3"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
-
-                    <include
-                        android:id="@+id/weekDay4"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
-
-                    <include
-                        android:id="@+id/weekDay5"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
-
-                    <include
-                        android:id="@+id/weekDay6"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        layout="@layout/view_week_day" />
+                        android:textSize="13sp" />
                 </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/weekPager"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+
+                <TextView
+                    style="@style/Muted"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="옆으로 밀면 다른 주 · DAY / NIGHT 글자를 누르면 그날 알람이 꺼졌다 켜져요"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- 권한 상태 -->

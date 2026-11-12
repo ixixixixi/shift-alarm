@@ -46,6 +46,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var skipButton: TextView
     private lateinit var emptyText: TextView
     private lateinit var alarmList: RecyclerView
+    private lateinit var weekPager: RecyclerView
+    private lateinit var weekRangeText: TextView
+    private val weekAdapter = WeekPagerAdapter(onChipClick = { row -> toggleSkip(row) })
+    private var weekInitDone = false
     private val listAdapter = AlarmListAdapter(
         onToggle = { row -> confirmToggle(row) },
         onWakeToggle = { row -> confirmWakeToggle(row) },
@@ -101,6 +105,24 @@ class MainActivity : AppCompatActivity() {
         alarmList.adapter = listAdapter
         // 목록은 정해진 높이 안에서 따로 스크롤된다 (약 5줄). 화면 전체가 길게 늘어나지 않게.
         alarmList.isNestedScrollingEnabled = true
+
+        // 교대 달력: 옆으로 밀면 주 단위로 부드럽게 넘어간다
+        weekPager = findViewById(R.id.weekPager)
+        weekRangeText = findViewById(R.id.weekRangeText)
+        val weekLm = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        weekPager.layoutManager = weekLm
+        weekPager.adapter = weekAdapter
+        val weekSnap = androidx.recyclerview.widget.PagerSnapHelper()
+        weekSnap.attachToRecyclerView(weekPager)
+        weekPager.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    val pos = weekSnap.findSnapView(weekLm)?.let { weekLm.getPosition(it) }
+                        ?: weekLm.findFirstVisibleItemPosition()
+                    if (pos >= 0) updateWeekLabel(pos)
+                }
+            }
+        })
 
         findViewById<View>(R.id.syncButton).setOnClickListener {
             Toast.makeText(this, "동기화할게요", Toast.LENGTH_SHORT).show()
@@ -167,7 +189,7 @@ class MainActivity : AppCompatActivity() {
         val rows: List<AlarmRow>,
         val storedCount: Int,
         val registeredCount: Int,
-        val week: List<AlarmRow?>,
+        val weeks: List<WeekPagerAdapter.Page>,
     )
 
     /** 목록에서 누른 알람을 끌지 / 다시 켤지 물어본다 */
@@ -254,10 +276,12 @@ class MainActivity : AppCompatActivity() {
     private fun loadSnapshot(app: Context): Snapshot {
         val today = LocalDate.now()
         val now = System.currentTimeMillis()
-        // 이번 주 월요일이 오늘보다 앞이면 그 전날(일요일 근무)까지 읽어야 주간 줄과 기상 알람이 맞는다
+        // 달력 가로 줄은 지난 주부터 4주 뒤까지 보여 준다. 주 시작 전날(일요일 근무)까지 읽어야 기상 알람이 맞는다
         val weekStart = today.with(java.time.DayOfWeek.MONDAY)
-        val readFrom = minOf(today.minusDays(1), weekStart.minusDays(1))
-        val allShifts = ShiftCalendar.readShifts(app, readFrom, today.plusDays(ShiftSync.DAYS_AHEAD))
+        val firstWeekStart = weekStart.minusWeeks(1)
+        val readFrom = minOf(today.minusDays(1), firstWeekStart.minusDays(1))
+        val readTo = maxOf(today.plusDays(ShiftSync.DAYS_AHEAD), weekStart.plusWeeks(5))
+        val allShifts = ShiftCalendar.readShifts(app, readFrom, readTo)
         val wanted = allShifts.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(app)
         val skipped = SkipStore.all(app)
@@ -298,16 +322,22 @@ class MainActivity : AppCompatActivity() {
             }
 
         val rows = wanted.toSortedMap().map { (date, shift) -> buildRow(date, shift) }
-        // 이번 주 월~일 (지난 요일도 보여 준다)
-        val week = (0L..6L).map { off ->
-            val d = weekStart.plusDays(off)
-            allShifts[d]?.let { buildRow(d, it) }
+        // 달력 페이지: 지난 주(0) · 이번 주(1) · 다음 주(2)부터 4주 뒤(5)까지
+        val weeks = (0L..5L).map { w ->
+            val start = firstWeekStart.plusWeeks(w)
+            WeekPagerAdapter.Page(
+                start,
+                (0L..6L).map { off ->
+                    val d = start.plusDays(off)
+                    allShifts[d]?.let { buildRow(d, it) }
+                },
+            )
         }
 
         val registeredCount = stored.values.count {
             AlarmScheduler.isRegistered(app, it.date, it.type)
         }
-        return Snapshot(rows, stored.size, registeredCount, week)
+        return Snapshot(rows, stored.size, registeredCount, weeks)
     }
 
     private fun render(s: Snapshot) {
@@ -361,7 +391,13 @@ class MainActivity : AppCompatActivity() {
         regIcon.setImageResource(if (ok) R.drawable.ic_check else R.drawable.ic_warn)
         regText.text = label
 
-        renderWeek(s.week)
+        // 교대 달력: 처음엔 이번 주(페이지 1), 그 뒤로는 보던 주를 유지한다
+        weekAdapter.submit(s.weeks)
+        if (!weekInitDone) {
+            weekInitDone = true
+            weekPager.scrollToPosition(1)
+            updateWeekLabel(1)
+        }
 
         // 예약 알람 목록
         listAdapter.submit(s.rows)
@@ -377,40 +413,16 @@ class MainActivity : AppCompatActivity() {
         refreshLive()
     }
 
-    /** 이번 주 교대 가로 줄: 월~일, 오늘은 연한 파랑으로 채우고 지난 날은 흐리게 */
-    private fun renderWeek(week: List<AlarmRow?>) {
-        val today = LocalDate.now()
-        val cellIds = listOf(
-            R.id.weekDay0, R.id.weekDay1, R.id.weekDay2, R.id.weekDay3,
-            R.id.weekDay4, R.id.weekDay5, R.id.weekDay6,
-        )
-        week.forEachIndexed { i, row ->
-            val cell = findViewById<View>(cellIds[i])
-            val date = today.with(java.time.DayOfWeek.MONDAY).plusDays(i.toLong())
-            val dow = cell.findViewById<TextView>(R.id.cellDow)
-            val dateText = cell.findViewById<TextView>(R.id.cellDate)
-            val chip = cell.findViewById<TextView>(R.id.cellChip)
-            val time = cell.findViewById<TextView>(R.id.cellTime)
-            val isToday = date == today
-            dow.text = if (isToday) "${date.dowKo()} · 오늘" else date.dowKo()
-            dateText.text = date.dayOfMonth.toString()
-            cell.backgroundTintList =
-                ColorStateList.valueOf(color(if (isToday) R.color.tint else R.color.card))
-            cell.alpha = if (date.isBefore(today)) 0.5f else 1f
-            dateText.setTextColor(color(if (isToday) R.color.brown else R.color.ink))
-            dow.setTextColor(color(if (isToday) R.color.brown else R.color.muted))
-            if (row == null) {
-                chip.text = "—"
-                chip.backgroundTintList = ColorStateList.valueOf(color(R.color.off_tint))
-                chip.setTextColor(color(R.color.off_fg))
-                time.text = "—"
-            } else {
-                chip.text = row.type.name
-                chip.backgroundTintList = ColorStateList.valueOf(color(ShiftLook.tint(row.type)))
-                chip.setTextColor(color(ShiftLook.fg(row.type)))
-                time.text = row.timeText ?: "—"
-            }
+    /** 달력 위에 보이는 주 범위 표시: "11/09 ~ 11/15 · 이번 주" */
+    private fun updateWeekLabel(position: Int) {
+        val start = weekAdapter.pageStart(position) ?: return
+        val label = when (position) {
+            0 -> "지난 주"
+            1 -> "이번 주"
+            2 -> "다음 주"
+            else -> "${position - 1}주 뒤"
         }
+        weekRangeText.text = "${start.md()} ~ ${start.plusDays(6).md()} · $label"
     }
 
     private fun refreshLive() {
