@@ -234,42 +234,49 @@
                     <include
                         android:id="@+id/weekDay0"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay1"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay2"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay3"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay4"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay5"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
 
                     <include
                         android:id="@+id/weekDay6"
                         android:layout_width="0dp"
+                        android:layout_height="wrap_content"
                         android:layout_weight="1"
                         layout="@layout/view_week_day" />
                 </LinearLayout>
