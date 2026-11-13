@@ -54,7 +54,7 @@ class ShiftWidget : AppWidgetProvider() {
         val wakeOnly: Boolean = false, // 오늘 기상 알람만 있는 줄 (ON/OFF가 기상 알람을 끈다)
     )
 
-    /** NIGHT 줄 오른쪽 "기상 13:00 / ON" */
+    /** NIGHT 줄 오른쪽 기상 알약. date는 실제로 깨는 날(다음 날) — 알약에도 그 날짜를 같이 적는다 */
     private class WakePill(val date: LocalDate, val time: LocalTime, val on: Boolean)
 
     companion object {
@@ -176,13 +176,18 @@ class ShiftWidget : AppWidgetProvider() {
                     views.setTextViewText(r[4], "${row.date.monthValue}월 ${row.date.dayOfMonth}일 (${row.date.dowKo()}) · 근무 중")
                 }
 
-                // NIGHT 줄: 다음 날 기상 알람 ON / OFF
+                // NIGHT 줄: 다음 날 기상 알람 ON / OFF.
+                // 알약이 야간 줄에 붙어 있어도 날짜는 실제로 깨는 날(다음 날)로 적는다 — 앱 목록 표시와 일치.
                 val w = row.wake
                 if (w == null) {
                     views.setViewVisibility(r[6], View.GONE)
                 } else {
                     views.setViewVisibility(r[6], View.VISIBLE)
-                    views.setTextViewText(r[6], "기상 ${w.time.hm()}\n${if (w.on) "ON" else "OFF"}")
+                    views.setTextViewText(
+                        r[6],
+                        "기상 ${w.date.monthValue}/${w.date.dayOfMonth}(${w.date.dowKo()})\n" +
+                            "${w.time.hm()} ${if (w.on) "ON" else "OFF"}",
+                    )
                     views.setTextColor(r[6], if (w.on) Color.WHITE else Color.parseColor("#63708A"))
                     views.setInt(
                         r[6], "setBackgroundResource",
