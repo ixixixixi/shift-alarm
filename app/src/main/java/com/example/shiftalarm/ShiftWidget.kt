@@ -37,6 +37,12 @@ class ShiftWidget : AppWidgetProvider() {
         render(context, manager, ids)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle,
+    ) {
+        render(context, manager, intArrayOf(id))
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_TOGGLE) {
             val pending = goAsync()
@@ -89,7 +95,7 @@ class ShiftWidget : AppWidgetProvider() {
         private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
             renderList(
                 context, manager, ids,
-                layout = R.layout.widget_alarms, rowIds = ROWS,
+                layout = R.layout.widget_alarms, layoutCompact = R.layout.widget_alarms_compact, rowIds = ROWS,
                 receiver = ShiftWidget::class.java, toggleAction = ACTION_TOGGLE,
                 openCode = 9001, toggleBase = 9100, limit = ROWS.size,
             )
@@ -137,12 +143,31 @@ class ShiftWidget : AppWidgetProvider() {
         /** 목록 위젯 그리기 (3개·4개 공용) */
         internal fun renderList(
             context: Context, manager: AppWidgetManager, ids: IntArray,
-            layout: Int, rowIds: List<IntArray>,
+            layout: Int, layoutCompact: Int, rowIds: List<IntArray>,
             receiver: Class<*>, toggleAction: String,
             openCode: Int, toggleBase: Int, limit: Int,
         ) {
             val rows = upcoming(context, limit)
-            val views = RemoteViews(context.packageName, layout)
+            // 폭이 좁은 위젯은 작은 모양으로 그려서 오른쪽이 잘리지 않게 한다
+            val byLayout = ids.groupBy { id ->
+                val w = runCatching {
+                    manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                }.getOrDefault(0)
+                if (w in 1 until 300) layoutCompact else layout
+            }
+            for ((lay, bucket) in byLayout) {
+                val views = RemoteViews(context.packageName, lay)
+                fillRows(views, rows, rowIds, context, receiver, toggleAction, openCode, toggleBase)
+                manager.updateAppWidget(bucket.toIntArray(), views)
+            }
+        }
+
+        /** 한 모양(레이아웃)에 행 내용을 채운다 */
+        private fun fillRows(
+            views: RemoteViews, rows: List<WidgetRow>, rowIds: List<IntArray>,
+            context: Context, receiver: Class<*>, toggleAction: String,
+            openCode: Int, toggleBase: Int,
+        ) {
 
             rowIds.forEachIndexed { i, r ->
                 val row = rows.getOrNull(i)
@@ -210,7 +235,6 @@ class ShiftWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.widgetRoot, open)
-            manager.updateAppWidget(ids, views)
         }
     }
 }
@@ -220,6 +244,12 @@ class ShiftWidget4 : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         render(context, manager, ids)
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: android.os.Bundle,
+    ) {
+        render(context, manager, intArrayOf(id))
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -242,7 +272,7 @@ class ShiftWidget4 : AppWidgetProvider() {
         fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
             ShiftWidget.renderList(
                 context, manager, ids,
-                layout = R.layout.widget_alarms4, rowIds = ROWS,
+                layout = R.layout.widget_alarms4, layoutCompact = R.layout.widget_alarms4_compact, rowIds = ROWS,
                 receiver = ShiftWidget4::class.java, toggleAction = ACTION_TOGGLE4,
                 openCode = 9002, toggleBase = 9500, limit = ROWS.size,
             )
