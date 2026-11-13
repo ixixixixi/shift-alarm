@@ -29,7 +29,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_sun" />
+                android:src="@drawable/ic_widget_moon" />
         </FrameLayout>
 
         <TextView
@@ -40,7 +40,7 @@
             android:textColor="#17233B"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:text="05:30" />
+            android:text="17:30" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -56,7 +56,7 @@
                 android:maxLines="1"
                 android:textColor="#46536B"
                 android:textSize="14sp"
-            android:text="DAY" />
+            android:text="NIGHT" />
 
             <TextView
                 android:id="@+id/row1Date"
@@ -69,19 +69,6 @@
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
-        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
-        <TextView
-            android:id="@+id/row1Wake"
-            android:layout_width="88dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/widget_wake_on"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/row1Toggle"
@@ -117,7 +104,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_moon" />
+                android:src="@drawable/ic_widget_alarm_brown" />
         </FrameLayout>
 
         <TextView
@@ -128,7 +115,7 @@
             android:textColor="#17233B"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:text="17:30" />
+            android:text="13:00" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -144,7 +131,7 @@
                 android:maxLines="1"
                 android:textColor="#46536B"
                 android:textSize="14sp"
-            android:text="NIGHT" />
+            android:text="기상알람" />
 
             <TextView
                 android:id="@+id/row2Date"
@@ -157,20 +144,6 @@
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
-        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
-        <TextView
-            android:id="@+id/row2Wake"
-            android:layout_width="88dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/widget_wake_on"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="visible" 
-            android:text="기상 11/16(일)&#10;14:00 ON" />
 
         <TextView
             android:id="@+id/row2Toggle"
@@ -206,7 +179,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_sun" />
+                android:src="@drawable/ic_widget_moon" />
         </FrameLayout>
 
         <TextView
@@ -217,7 +190,7 @@
             android:textColor="#17233B"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:text="05:30" />
+            android:text="17:30" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -233,7 +206,7 @@
                 android:maxLines="1"
                 android:textColor="#46536B"
                 android:textSize="14sp"
-            android:text="DAY" />
+            android:text="NIGHT" />
 
             <TextView
                 android:id="@+id/row3Date"
@@ -242,23 +215,10 @@
                 android:maxLines="1"
                 android:textColor="#63708A"
                 android:textSize="13sp"
-            android:text="11월 17일 (월)" />
+            android:text="11월 15일 (토)" />
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
-        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
-        <TextView
-            android:id="@+id/row3Wake"
-            android:layout_width="88dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/widget_wake_on"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
 
         <TextView
             android:id="@+id/row3Toggle"
@@ -294,7 +254,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_moon" />
+                android:src="@drawable/ic_widget_alarm_brown" />
         </FrameLayout>
 
         <TextView
@@ -305,7 +265,7 @@
             android:textColor="#17233B"
             android:textSize="30sp"
             android:textStyle="bold"
-            android:text="17:30" />
+            android:text="14:00" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -321,7 +281,7 @@
                 android:maxLines="1"
                 android:textColor="#46536B"
                 android:textSize="14sp"
-                android:text="NIGHT" />
+                android:text="기상알람" />
 
             <TextView
                 android:id="@+id/row4Date"
@@ -330,22 +290,9 @@
                 android:maxLines="1"
                 android:textColor="#63708A"
                 android:textSize="13sp"
-                android:text="11월 18일 (화)" />
+                android:text="11월 16일 (일)" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/row4Wake"
-            android:layout_width="88dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/widget_wake_on"
-            android:gravity="center"
-            android:lineSpacingMultiplier="0.9"
-            android:textColor="#FFFFFF"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:visibility="visible"
-            android:text="기상 11/19(수)&#10;13:00 ON" />
 
         <TextView
             android:id="@+id/row4Toggle"
