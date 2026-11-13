@@ -27,6 +27,7 @@ data class AlarmRow(
 /** 목록 줄 가운데에 보이는 기상 알람 */
 data class WakeInfo(
     val kind: WakeAlarm.Kind,
+    val time: java.time.LocalTime,
     val timeText: String,
     val registered: Boolean,
     val passed: Boolean,

@@ -314,7 +314,7 @@ class ShiftNextWidget : AppWidgetProvider() {
                 }
                 val kind = WakeAlarm.kindFor(shifts[date.minusDays(1)], s)
                 if (kind != null && WakeAlarm.isActive(context, date)) {
-                    val t = WakeAlarm.storedTime(context, date) ?: AlarmSettings.wakeTime(context)
+                    val t = WakeAlarm.customTime(context, date) ?: WakeAlarm.storedTime(context, date) ?: AlarmSettings.wakeTime(context)
                     val at = AlarmScheduler.triggerMillis(date, t)
                     if (at > now) list += at to Next(date, t, null, kind.label, true)
                 }
@@ -325,7 +325,7 @@ class ShiftNextWidget : AppWidgetProvider() {
                 if (shifts.containsKey(date)) continue
                 val kind = WakeAlarm.kindFor(shifts[date.minusDays(1)], null) ?: continue
                 if (!WakeAlarm.isActive(context, date)) continue
-                val t = WakeAlarm.storedTime(context, date) ?: AlarmSettings.wakeTime(context)
+                val t = WakeAlarm.customTime(context, date) ?: WakeAlarm.storedTime(context, date) ?: AlarmSettings.wakeTime(context)
                 val at = AlarmScheduler.triggerMillis(date, t)
                 if (at > now) list += at to Next(date, t, null, kind.label, true)
             }

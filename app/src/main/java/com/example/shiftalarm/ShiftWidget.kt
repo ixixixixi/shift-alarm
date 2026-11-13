@@ -111,7 +111,7 @@ class ShiftWidget : AppWidgetProvider() {
                 val day = night.plusDays(1)
                 if (!WakeAlarm.isActive(context, day)) return null
                 val kind = WakeAlarm.kindFor(all[night], all[day]) ?: return null
-                val time = WakeAlarm.storedTime(context, day) ?: AlarmSettings.wakeTime(context, kind)
+                val time = WakeAlarm.displayTime(context, day, kind)
                 if (AlarmScheduler.triggerMillis(day, time) <= now) return null
                 return WidgetWakePill(day, time, on = true)
             }

@@ -20,7 +20,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 class MainActivity : AppCompatActivity() {
@@ -240,16 +243,50 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** 목록 가운데 기상 알람을 끌지 / 다시 켤지 */
+    /** 목록 가운데 기상 알람을 끌지 / 다시 켤지. 켤 때는 그날 시간도 그 자리에서 고를 수 있다 */
     private fun confirmWakeToggle(row: AlarmRow) {
         val w = row.wake ?: return
         val what = "${row.date.md()} (${row.date.dowKo()}) ${w.kind.label} ${w.timeText}"
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(if (w.skipped) "기상 알람을 다시 켤까요?" else "이 기상 알람을 끌까요?")
             .setMessage(if (w.skipped) "$what 알람을 다시 켜요." else "$what 알람만 꺼요. 근무 알람은 그대로 울려요.")
-            .setPositiveButton(if (w.skipped) "다시 켜기" else "끄기") { _, _ -> toggleWakeSkip(row) }
+            .setPositiveButton(if (w.skipped) "이 시간에 켜기" else "끄기") { _, _ -> toggleWakeSkip(row) }
+            .setNeutralButton("시간 바꾸기") { _, _ -> pickWakeTime(row) }
             .setNegativeButton("취소", null)
             .show()
+    }
+
+    /** 그날 기상 알람 시간만 고르기. 꺼져 있던 알람이면 고른 시간으로 켠다 */
+    private fun pickWakeTime(row: AlarmRow) {
+        val w = row.wake ?: return
+        val picker = MaterialTimePicker.Builder()
+            .setTimeFormat(TimeFormat.CLOCK_24H)
+            .setHour(w.time.hour)
+            .setMinute(w.time.minute)
+            .setTitleText("${row.date.md()} 기상 시간")
+            .build()
+        picker.addOnPositiveButtonClickListener {
+            val picked = LocalTime.of(picker.hour, picker.minute)
+            val app = applicationContext
+            val date = row.date
+            val wasSkipped = w.skipped
+            Thread {
+                WakeAlarm.setCustomTime(app, date, picked)
+                if (wasSkipped) WakeAlarm.setActive(app, date, true)
+                ShiftSync.sync(app)
+                val snapshot = loadSnapshot(app)
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        if (wasSkipped) "${date.md()} 기상 알람을 ${picked.hm()}에 켰어요"
+                        else "${date.md()} 기상 알람을 ${picked.hm()}로 바꿨어요",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    render(snapshot)
+                }
+            }.start()
+        }
+        picker.show(supportFragmentManager, "wake_time_${row.date}")
     }
 
     /** 그날 알람 끄기(건너뛰기) / 다시 켜기 */
@@ -304,9 +341,10 @@ class MainActivity : AppCompatActivity() {
         // 야간 뒤 기상 알람
         fun wakeOf(date: LocalDate, shift: DayShift): WakeInfo? {
             val kind = WakeAlarm.kindFor(allShifts[date.minusDays(1)], shift) ?: return null
-            val time = WakeAlarm.storedTime(app, date) ?: AlarmSettings.wakeTime(app, kind)
+            val time = WakeAlarm.displayTime(app, date, kind)
             return WakeInfo(
                 kind = kind,
+                time = time,
                 timeText = time.hm(),
                 registered = WakeAlarm.isRegistered(app, date),
                 passed = AlarmScheduler.triggerMillis(date, time) <= now,

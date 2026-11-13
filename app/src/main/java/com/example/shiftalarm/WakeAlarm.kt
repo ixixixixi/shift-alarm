@@ -31,10 +31,12 @@ object WakeAlarm {
     private const val STORE = "wake_alarms"
     private const val SKIPS = "wake_skips"
     private const val FORCED_ON = "wake_forced_on"
+    private const val CUSTOM_TIMES = "wake_custom_times"
 
     private fun store(c: Context) = c.getSharedPreferences(STORE, Context.MODE_PRIVATE)
     private fun skips(c: Context) = c.getSharedPreferences(SKIPS, Context.MODE_PRIVATE)
     private fun forcedOn(c: Context) = c.getSharedPreferences(FORCED_ON, Context.MODE_PRIVATE)
+    private fun customTimes(c: Context) = c.getSharedPreferences(CUSTOM_TIMES, Context.MODE_PRIVATE)
     private fun alarmManager(c: Context) = c.getSystemService(AlarmManager::class.java)
 
     /** 근무 알람(끝자리 0~2), 미리 알림(5~7)과 겹치지 않게 끝자리 8 */
@@ -86,6 +88,25 @@ object WakeAlarm {
             skips(c).edit().putBoolean(key, true).apply()
         }
     }
+
+    // ---------- 날짜별 시간 ----------
+    // 설정의 전체 기상 시간과 별개로, 그날만 다른 시간에 울리게 할 수 있다.
+
+    /** 그날만 따로 정해 둔 시간 (없으면 null) */
+    fun customTime(c: Context, date: LocalDate): LocalTime? =
+        customTimes(c).getString(date.toString(), null)
+            ?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+
+    /** 그날 시간만 바꾼다. null이면 전체 설정 시간을 따른다 */
+    fun setCustomTime(c: Context, date: LocalDate, time: LocalTime?) {
+        val e = customTimes(c).edit()
+        if (time == null) e.remove(date.toString()) else e.putString(date.toString(), time.toString())
+        e.apply()
+    }
+
+    /** 화면에 보여 줄 시간: 그날 시간 → 등록된 시간 → 전체 설정 시간 */
+    fun displayTime(c: Context, date: LocalDate, kind: Kind): LocalTime =
+        customTime(c, date) ?: storedTime(c, date) ?: AlarmSettings.wakeTime(c, kind)
 
     // ---------- 등록 / 취소 ----------
 
@@ -256,7 +277,7 @@ object WakeAlarm {
             if (date.isAfter(lastDay)) continue
             if (date !in wanted || !isActive(c, date)) cancel(c, date)
         }
-        for (prefs in listOf(skips(c), forcedOn(c))) {
+        for (prefs in listOf(skips(c), forcedOn(c), customTimes(c))) {
             for (key in prefs.all.keys.toList()) {
                 val date = runCatching { LocalDate.parse(key) }.getOrNull()
                 if (date == null || date.isBefore(today)) prefs.edit().remove(key).apply()
@@ -266,7 +287,7 @@ object WakeAlarm {
         // 필요한 알람 걸기 (시간 설정이 바뀌었으면 새 시각으로 덮어쓴다)
         for ((date, kind) in wanted) {
             if (!isActive(c, date)) continue
-            val time = AlarmSettings.wakeTime(c, kind)
+            val time = customTime(c, date) ?: AlarmSettings.wakeTime(c, kind)
             if (AlarmScheduler.triggerMillis(date, time) <= now) continue
             val same = storedTime(c, date) == time &&
                 store(c).getString(date.toString(), "")!!.startsWith(kind.name) && isRegistered(c, date)
