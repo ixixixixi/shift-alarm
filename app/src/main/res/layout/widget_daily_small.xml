@@ -43,7 +43,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="#63708A"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+            android:text="오전" />
 
             <TextView
                 android:id="@+id/dwTime"
@@ -53,7 +54,8 @@
                 android:maxLines="1"
                 android:textColor="#17233B"
                 android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+            android:text="7:00" />
         </LinearLayout>
 
         <!-- 켜기 / 끄기 -->

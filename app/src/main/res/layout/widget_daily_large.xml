@@ -43,7 +43,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="4dp"
                 android:textColor="#63708A"
-                android:textSize="15sp" />
+                android:textSize="15sp"
+            android:text="오전" />
 
             <TextView
                 android:id="@+id/dwTime"
@@ -53,7 +54,8 @@
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="#17233B"
-                android:textSize="50sp" />
+                android:textSize="50sp"
+            android:text="7:00" />
         </LinearLayout>
 
             <TextView
@@ -65,7 +67,8 @@
             android:textColor="#17233B"
             android:textSize="17sp"
             android:textStyle="bold"
-            android:layout_marginTop="6dp" />
+            android:layout_marginTop="6dp"
+            android:text="월 · 수 · 금" />
         </LinearLayout>
 
         <FrameLayout

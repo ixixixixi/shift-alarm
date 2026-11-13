@@ -39,7 +39,8 @@
             android:layout_marginStart="12dp"
             android:textColor="#17233B"
             android:textSize="30sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:text="05:30" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -54,7 +55,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#46536B"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+            android:text="DAY" />
 
             <TextView
                 android:id="@+id/row1Date"
@@ -62,7 +64,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#63708A"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+            android:text="11월 14일 (금)" />
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
@@ -114,7 +117,7 @@
                 android:layout_height="24dp"
                 android:layout_gravity="center"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_widget_sun" />
+                android:src="@drawable/ic_widget_moon" />
         </FrameLayout>
 
         <TextView
@@ -124,7 +127,8 @@
             android:layout_marginStart="12dp"
             android:textColor="#17233B"
             android:textSize="30sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:text="17:30" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -139,7 +143,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#46536B"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+            android:text="NIGHT" />
 
             <TextView
                 android:id="@+id/row2Date"
@@ -147,7 +152,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#63708A"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+            android:text="11월 15일 (토)" />
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
@@ -163,7 +169,8 @@
             android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold"
-            android:visibility="gone" />
+            android:visibility="visible" 
+            android:text="기상 11/16(일)&#10;14:00 ON" />
 
         <TextView
             android:id="@+id/row2Toggle"
@@ -209,7 +216,8 @@
             android:layout_marginStart="12dp"
             android:textColor="#17233B"
             android:textSize="30sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:text="05:30" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -224,7 +232,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#46536B"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+            android:text="DAY" />
 
             <TextView
                 android:id="@+id/row3Date"
@@ -232,7 +241,8 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textColor="#63708A"
-                android:textSize="13sp" />
+                android:textSize="13sp"
+            android:text="11월 17일 (월)" />
         </LinearLayout>
 
         <!-- 이 알람 켜기 / 끄기 -->
