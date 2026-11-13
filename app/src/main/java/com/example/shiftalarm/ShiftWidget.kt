@@ -225,6 +225,7 @@ class ShiftWidget : AppWidgetProvider() {
                     views.setTextColor(r[2], Color.parseColor("#9AA7BC"))
                     views.setTextViewText(r[4], "${row.date.monthValue}월 ${row.date.dayOfMonth}일 (${row.date.dowKo()}) · 근무 중")
                 }
+            }
 
             views.setViewVisibility(R.id.widgetEmpty, if (rows.isEmpty()) View.VISIBLE else View.GONE)
 
