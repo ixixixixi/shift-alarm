@@ -103,6 +103,19 @@
                 android:resource="@xml/widget_alarms_info" />
         </receiver>
 
+        <!-- 홈 화면 위젯 (큰): 다가오는 알람 4개 -->
+        <receiver
+            android:name=".ShiftWidget4"
+            android:exported="true"
+            android:label="다음 알람 4개">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_alarms4_info" />
+        </receiver>
+
         <!-- 일상 알람 위젯 (크기에 따라 모양이 바뀜) -->
         <receiver
             android:name=".DailyWidget"

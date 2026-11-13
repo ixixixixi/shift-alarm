@@ -12,11 +12,28 @@ import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.LocalTime
 
+private const val ACTION_TOGGLE = "com.example.shiftalarm.WIDGET_TOGGLE"
+private const val ACTION_TOGGLE4 = "com.example.shiftalarm.WIDGET_TOGGLE4"
+private const val EXTRA_DATE = "date"
+private const val EXTRA_WAKE = "wake"
+
+/** 위젯 한 줄 */
+internal class WidgetRow(
+    val date: LocalDate, val type: ShiftType, val title: String, val time: LocalTime, val on: Boolean,
+    val wake: WidgetWakePill? = null,   // NIGHT 줄: 다음 날 기상 알람
+    val passed: Boolean = false,  // 근무 알람은 이미 울림 (기상 알람만 남음)
+    val wakeOnly: Boolean = false, // 오늘 기상 알람만 있는 줄 (ON/OFF가 기상 알람을 끈다)
+)
+
+/** NIGHT 줄 오른쪽 기상 알약. date는 실제로 깨는 날(다음 날) — 알약에도 그 날짜를 같이 적는다 */
+internal class WidgetWakePill(val date: LocalDate, val time: LocalTime, val on: Boolean)
+
 /**
  * 홈 화면 위젯: 다가오는 DAY/NIGHT 알람 최대 3개 (시간 · 근무 이름 · 날짜 · ON/OFF).
  * ON/OFF를 누르면 그날 알람만 끄거나 다시 켠다 (앱의 건너뛰기와 같다).
  * 위젯의 나머지 부분을 누르면 앱이 열린다.
  * 동기화·알람 울림·건너뛰기 때 갱신되고, 30분마다 한 번 더 갱신된다.
+ * 4개짜리 큰 위젯(ShiftWidget4)과 그리기·토글 로직을 함께 쓴다.
  */
 class ShiftWidget : AppWidgetProvider() {
 
@@ -26,42 +43,14 @@ class ShiftWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_TOGGLE) {
-            val date = runCatching { LocalDate.parse(intent.getStringExtra(EXTRA_DATE)) }.getOrNull() ?: return
             val pending = goAsync()
-            val app = context.applicationContext
-            Thread {
-                try {
-                    if (intent.getBooleanExtra(EXTRA_WAKE, false)) {
-                        WakeAlarm.setActive(app, date, !WakeAlarm.isActive(app, date))
-                        ShiftSync.sync(app)   // 기상 알람 다시 맞추고 위젯도 갱신
-                    } else if (SkipStore.isSkipped(app, date)) AlarmSkip.unskip(app, date)   // 다시 켜기 (동기화 포함)
-                    else AlarmSkip.skip(app, date)                                   // 그날만 끄기
-                    updateAll(app)
-                } finally {
-                    pending.finish()
-                }
-            }.start()
+            handleToggle(context, intent) { pending.finish() }
             return
         }
         super.onReceive(context, intent)
     }
 
-    /** 위젯 한 줄 */
-    private class Row(
-        val date: LocalDate, val type: ShiftType, val title: String, val time: LocalTime, val on: Boolean,
-        val wake: WakePill? = null,   // NIGHT 줄: 다음 날 기상 알람
-        val passed: Boolean = false,  // 근무 알람은 이미 울림 (기상 알람만 남음)
-        val wakeOnly: Boolean = false, // 오늘 기상 알람만 있는 줄 (ON/OFF가 기상 알람을 끈다)
-    )
-
-    /** NIGHT 줄 오른쪽 기상 알약. date는 실제로 깨는 날(다음 날) — 알약에도 그 날짜를 같이 적는다 */
-    private class WakePill(val date: LocalDate, val time: LocalTime, val on: Boolean)
-
     companion object {
-        private const val ACTION_TOGGLE = "com.example.shiftalarm.WIDGET_TOGGLE"
-        private const val EXTRA_DATE = "date"
-        private const val EXTRA_WAKE = "wake"
-
         private val ROWS = listOf(
             intArrayOf(R.id.row1, R.id.row1Icon, R.id.row1Time, R.id.row1Label, R.id.row1Date, R.id.row1Toggle, R.id.row1Wake),
             intArrayOf(R.id.row2, R.id.row2Icon, R.id.row2Time, R.id.row2Label, R.id.row2Date, R.id.row2Toggle, R.id.row2Wake),
@@ -74,27 +63,57 @@ class ShiftWidget : AppWidgetProvider() {
                 val manager = AppWidgetManager.getInstance(context)
                 val ids = manager.getAppWidgetIds(ComponentName(context, ShiftWidget::class.java))
                 if (ids.isNotEmpty()) render(context, manager, ids)
+                val ids4 = manager.getAppWidgetIds(ComponentName(context, ShiftWidget4::class.java))
+                if (ids4.isNotEmpty()) ShiftWidget4.render(context, manager, ids4)
             }
             // 카드형 위젯들도 같이 갱신
             ShiftNextWidget.updateAll(context)
             DailyWidget.updateAll(context)
         }
 
+        /** ON/OFF 토글 처리 (3개·4개 위젯 공용). 비동기로 돌리고 끝나면 모든 위젯을 갱신한다 */
+        internal fun handleToggle(context: Context, intent: Intent, onDone: () -> Unit = {}) {
+            val date = runCatching { LocalDate.parse(intent.getStringExtra(EXTRA_DATE)) }.getOrNull()
+            if (date == null) { onDone(); return }
+            val app = context.applicationContext
+            Thread {
+                try {
+                    if (intent.getBooleanExtra(EXTRA_WAKE, false)) {
+                        WakeAlarm.setActive(app, date, !WakeAlarm.isActive(app, date))
+                        ShiftSync.sync(app)   // 기상 알람 다시 맞추고 위젯도 갱신
+                    } else if (SkipStore.isSkipped(app, date)) AlarmSkip.unskip(app, date)   // 다시 켜기 (동기화 포함)
+                    else AlarmSkip.skip(app, date)                                   // 그날만 끄기
+                    updateAll(app)
+                } finally {
+                    onDone()
+                }
+            }.start()
+        }
+
+        private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            renderList(
+                context, manager, ids,
+                layout = R.layout.widget_alarms, rowIds = ROWS,
+                receiver = ShiftWidget::class.java, toggleAction = ACTION_TOGGLE,
+                openCode = 9001, toggleBase = 9100, wakeBase = 9200, limit = ROWS.size,
+            )
+        }
+
         /** 다가오는 근무 알람: 캘린더 기준, 설정에서 켠 종류만. 건너뛴 날은 OFF로 보여 준다. */
-        private fun upcoming(context: Context): List<Row> {
+        internal fun upcoming(context: Context, limit: Int): List<WidgetRow> {
             val today = LocalDate.now()
             val now = System.currentTimeMillis()
             val stored = AlarmStore.all(context)
             val skipped = SkipStore.all(context)
             val all = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
             // NIGHT 다음 날 기상 알람: 켜져 있고 아직 안 지난 것만 보여 준다 (꺼져 있으면 숨김)
-            fun wakeAfter(night: LocalDate): WakePill? {
+            fun wakeAfter(night: LocalDate): WidgetWakePill? {
                 val day = night.plusDays(1)
                 if (!WakeAlarm.isActive(context, day)) return null
                 val kind = WakeAlarm.kindFor(all[night], all[day]) ?: return null
                 val time = WakeAlarm.storedTime(context, day) ?: AlarmSettings.wakeTime(context, kind)
                 if (AlarmScheduler.triggerMillis(day, time) <= now) return null
-                return WakePill(day, time, on = true)
+                return WidgetWakePill(day, time, on = true)
             }
             val shiftRows = all.filterKeys { !it.isBefore(today) }
                 .toSortedMap()
@@ -106,24 +125,30 @@ class ShiftWidget : AppWidgetProvider() {
                     val passed = AlarmScheduler.triggerMillis(date, time) <= now
                     // 야간 출근 알람이 지났어도, 다음 날 기상 알람이 남아 있으면 그 줄을 계속 보여 준다
                     if (passed && wake == null) return@mapNotNull null
-                    Row(date, shift.type, shift.title, time, on = date !in skipped, wake = wake, passed = passed)
+                    WidgetRow(date, shift.type, shift.title, time, on = date !in skipped, wake = wake, passed = passed)
                 }
 
             // 오늘 기상 알람: 어제 NIGHT 줄은 위젯에 없으므로 따로 한 줄로 보여 준다 (켜져 있을 때만)
             val todayWake = wakeAfter(today.minusDays(1))?.let { w ->
                 val kind = WakeAlarm.kindFor(all[today.minusDays(1)], all[today])
-                Row(today, ShiftType.OFF, kind?.label ?: "기상 알람", w.time, on = true, wakeOnly = true)
+                WidgetRow(today, ShiftType.OFF, kind?.label ?: "기상 알람", w.time, on = true, wakeOnly = true)
             }
             return (listOfNotNull(todayWake) + shiftRows)
                 .sortedBy { if (it.passed) 0L else AlarmScheduler.triggerMillis(it.date, it.time) }
-                .take(ROWS.size)
+                .take(limit)
         }
 
-        private fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
-            val rows = upcoming(context)
-            val views = RemoteViews(context.packageName, R.layout.widget_alarms)
+        /** 목록 위젯 그리기 (3개·4개 공용) */
+        internal fun renderList(
+            context: Context, manager: AppWidgetManager, ids: IntArray,
+            layout: Int, rowIds: List<IntArray>,
+            receiver: Class<*>, toggleAction: String,
+            openCode: Int, toggleBase: Int, wakeBase: Int, limit: Int,
+        ) {
+            val rows = upcoming(context, limit)
+            val views = RemoteViews(context.packageName, layout)
 
-            ROWS.forEachIndexed { i, r ->
+            rowIds.forEachIndexed { i, r ->
                 val row = rows.getOrNull(i)
                 if (row == null) {
                     views.setViewVisibility(r[0], View.GONE)
@@ -162,9 +187,9 @@ class ShiftWidget : AppWidgetProvider() {
 
                 val toggle = PendingIntent.getBroadcast(
                     context,
-                    9100 + i,
-                    Intent(context, ShiftWidget::class.java)
-                        .setAction(ACTION_TOGGLE)
+                    toggleBase + i,
+                    Intent(context, receiver)
+                        .setAction(toggleAction)
                         .putExtra(EXTRA_DATE, row.date.toString())
                         .putExtra(EXTRA_WAKE, row.wakeOnly),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -200,9 +225,9 @@ class ShiftWidget : AppWidgetProvider() {
                         r[6],
                         PendingIntent.getBroadcast(
                             context,
-                            9200 + i,
-                            Intent(context, ShiftWidget::class.java)
-                                .setAction(ACTION_TOGGLE)
+                            wakeBase + i,
+                            Intent(context, receiver)
+                                .setAction(toggleAction)
                                 .putExtra(EXTRA_DATE, w.date.toString())
                                 .putExtra(EXTRA_WAKE, true),
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
@@ -214,12 +239,47 @@ class ShiftWidget : AppWidgetProvider() {
 
             val open = PendingIntent.getActivity(
                 context,
-                9001,
+                openCode,
                 Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_IMMUTABLE,
             )
             views.setOnClickPendingIntent(R.id.widgetRoot, open)
             manager.updateAppWidget(ids, views)
+        }
+    }
+}
+
+/** 홈 화면 위젯 (큰): 다가오는 알람 최대 4개. 3개짜리(ShiftWidget)와 표시·동작은 같다 */
+class ShiftWidget4 : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        render(context, manager, ids)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_TOGGLE4) {
+            val pending = goAsync()
+            ShiftWidget.handleToggle(context, intent) { pending.finish() }
+            return
+        }
+        super.onReceive(context, intent)
+    }
+
+    companion object {
+        private val ROWS = listOf(
+            intArrayOf(R.id.row1, R.id.row1Icon, R.id.row1Time, R.id.row1Label, R.id.row1Date, R.id.row1Toggle, R.id.row1Wake),
+            intArrayOf(R.id.row2, R.id.row2Icon, R.id.row2Time, R.id.row2Label, R.id.row2Date, R.id.row2Toggle, R.id.row2Wake),
+            intArrayOf(R.id.row3, R.id.row3Icon, R.id.row3Time, R.id.row3Label, R.id.row3Date, R.id.row3Toggle, R.id.row3Wake),
+            intArrayOf(R.id.row4, R.id.row4Icon, R.id.row4Time, R.id.row4Label, R.id.row4Date, R.id.row4Toggle, R.id.row4Wake),
+        )
+
+        fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+            ShiftWidget.renderList(
+                context, manager, ids,
+                layout = R.layout.widget_alarms4, rowIds = ROWS,
+                receiver = ShiftWidget4::class.java, toggleAction = ACTION_TOGGLE4,
+                openCode = 9002, toggleBase = 9500, wakeBase = 9600, limit = ROWS.size,
+            )
         }
     }
 }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">다음에 울릴 알람을 보여 줘요</string>
+    <string name="widget4_description">다가오는 알람 4개를 보여 줘요</string>
     <string name="widget_daily_description">일상 알람: 다음에 울릴 알람과 요일</string>
     <string name="widget_next_description">다음 근무 알람 하나를 크게 보여 줘요</string>
 </resources>

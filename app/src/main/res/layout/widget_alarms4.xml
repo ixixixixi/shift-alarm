@@ -1,0 +1,372 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 위젯 (큰): 다음에 울릴 알람 최대 4개 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="4dp">
+
+    <LinearLayout
+        android:id="@+id/row1"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp">
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/widget_icon_bg">
+
+            <ImageView
+                android:id="@+id/row1Icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_sun" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/row1Time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:textColor="#17233B"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:text="05:30" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/row1Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#46536B"
+                android:textSize="14sp"
+            android:text="DAY" />
+
+            <TextView
+                android:id="@+id/row1Date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#63708A"
+                android:textSize="13sp"
+            android:text="11월 14일 (금)" />
+        </LinearLayout>
+
+        <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row1Wake"
+            android:layout_width="88dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/row1Toggle"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_toggle_on"
+            android:gravity="center"
+            android:text="ON"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row2"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp">
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/widget_icon_bg">
+
+            <ImageView
+                android:id="@+id/row2Icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_moon" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/row2Time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:textColor="#17233B"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:text="17:30" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/row2Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#46536B"
+                android:textSize="14sp"
+            android:text="NIGHT" />
+
+            <TextView
+                android:id="@+id/row2Date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#63708A"
+                android:textSize="13sp"
+            android:text="11월 15일 (토)" />
+        </LinearLayout>
+
+        <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row2Wake"
+            android:layout_width="88dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="visible" 
+            android:text="기상 11/16(일)&#10;14:00 ON" />
+
+        <TextView
+            android:id="@+id/row2Toggle"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_toggle_on"
+            android:gravity="center"
+            android:text="ON"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row3"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp">
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/widget_icon_bg">
+
+            <ImageView
+                android:id="@+id/row3Icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_sun" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/row3Time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:textColor="#17233B"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:text="05:30" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/row3Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#46536B"
+                android:textSize="14sp"
+            android:text="DAY" />
+
+            <TextView
+                android:id="@+id/row3Date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#63708A"
+                android:textSize="13sp"
+            android:text="11월 17일 (월)" />
+        </LinearLayout>
+
+        <!-- 이 알람 켜기 / 끄기 -->
+        <!-- 이 야간 다음 날 기상 알람 켜기 / 끄기 (NIGHT 줄에만) -->
+        <TextView
+            android:id="@+id/row3Wake"
+            android:layout_width="88dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/row3Toggle"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_toggle_on"
+            android:gravity="center"
+            android:text="ON"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/row4"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:paddingEnd="12dp">
+
+        <FrameLayout
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="@drawable/widget_icon_bg">
+
+            <ImageView
+                android:id="@+id/row4Icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_widget_moon" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/row4Time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:textColor="#17233B"
+            android:textSize="30sp"
+            android:textStyle="bold"
+            android:text="17:30" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/row4Label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#46536B"
+                android:textSize="14sp"
+                android:text="NIGHT" />
+
+            <TextView
+                android:id="@+id/row4Date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:textColor="#63708A"
+                android:textSize="13sp"
+                android:text="11월 18일 (화)" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/row4Wake"
+            android:layout_width="88dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_wake_on"
+            android:gravity="center"
+            android:lineSpacingMultiplier="0.9"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="visible"
+            android:text="기상 11/19(수)&#10;13:00 ON" />
+
+        <TextView
+            android:id="@+id/row4Toggle"
+            android:layout_width="64dp"
+            android:layout_height="40dp"
+            android:background="@drawable/widget_toggle_on"
+            android:gravity="center"
+            android:text="ON"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widgetEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@drawable/widget_pill"
+        android:gravity="center"
+        android:text="예약된 알람이 없어요"
+        android:textColor="#46536B"
+        android:textSize="15sp"
+        android:visibility="gone" />
+</LinearLayout>
