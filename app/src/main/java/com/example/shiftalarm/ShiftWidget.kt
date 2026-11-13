@@ -102,7 +102,8 @@ class ShiftWidget : AppWidgetProvider() {
         }
 
         /** 다가오는 근무 알람: 캘린더 기준, 설정에서 켠 종류만. 건너뛴 날은 OFF로 보여 준다.
-         *  기상 알람은 야간 줄 아래에 따로 한 줄로 붙는다 (꺼져 있어도 줄은 보이고 위젯에서 켤 수 있다). */
+         *  기상 알람은 야간 줄 아래에 따로 한 줄로 붙는다. 켜져 있을 때만 보이고, 끄면 줄이 사라진다
+         *  (다시 켜는 것은 앱 안에서만 한다). */
         internal fun upcoming(context: Context, limit: Int): List<WidgetRow> {
             val today = LocalDate.now()
             val now = System.currentTimeMillis()
@@ -110,18 +111,19 @@ class ShiftWidget : AppWidgetProvider() {
             val skipped = SkipStore.all(context)
             val all = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(ShiftSync.DAYS_AHEAD))
 
-            // 그날 기상 알람 줄 (울릴 시각이 지났으면 null)
+            // 그날 기상 알람 줄 (꺼져 있거나 울릴 시각이 지났으면 null — 켜진 것만 보인다)
             fun wakeRow(date: LocalDate): WidgetRow? {
                 val kind = WakeAlarm.kindFor(all[date.minusDays(1)], all[date]) ?: return null
+                if (!WakeAlarm.isActive(context, date)) return null
                 val time = WakeAlarm.displayTime(context, date, kind)
                 if (AlarmScheduler.triggerMillis(date, time) <= now) return null
-                return WidgetRow(date, ShiftType.OFF, "기상알람", time, on = WakeAlarm.isActive(context, date), wakeOnly = true)
+                return WidgetRow(date, ShiftType.OFF, "기상알람", time, on = true, wakeOnly = true)
             }
 
             // (근무 줄 + 그 아래 기상 줄) 묶음 단위로 만든 뒤 시간순으로 펼친다
             val units = mutableListOf<List<WidgetRow>>()
             // 오늘 기상 알람: 어제 NIGHT 줄이 목록에 없으므로 따로 한 묶음 (켜져 있을 때만)
-            wakeRow(today)?.takeIf { it.on }?.let { units += listOf(it) }
+            wakeRow(today)?.let { units += listOf(it) }
             val sorted = all.filterKeys { !it.isBefore(today) }.toSortedMap()
             for ((date, shift) in sorted) {
                 if (shift.type == ShiftType.OFF || !AlarmSettings.isEnabled(context, shift.type)) continue
