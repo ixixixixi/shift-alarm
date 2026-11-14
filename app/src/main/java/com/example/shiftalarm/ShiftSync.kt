@@ -28,6 +28,9 @@ object ShiftSync {
         val today = LocalDate.now()
         // 어제 근무까지 읽어 둔다 (어제가 NIGHT면 오늘 낮에 기상 알람)
         val withYesterday = ShiftCalendar.readShifts(context, today.minusDays(1), today.plusDays(DAYS_AHEAD))
+        // 달력 읽기가 통째로 비어 돌아오면(캘린더 앱이 아직 준비 안 된 순간 등) 기존 알람을 건드리지 않는다.
+        // 방금 앱을 켠 직후의 첫 읽기가 비는 일이 있는데, 그대로 동기화하면 멀쩡한 알람이 지워져 버린다.
+        if (withYesterday.isEmpty() && AlarmStore.all(context).isNotEmpty()) return
         val wanted = withYesterday.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(context)
         val now = System.currentTimeMillis()
@@ -44,6 +47,10 @@ object ShiftSync {
             if (date.isAfter(today.plusDays(DAYS_AHEAD))) continue
             val shift = wanted[date]
             if (shift?.type == alarm.type) continue
+            // 그날 일정이 안 읽혔고 앞뒤 날도 안 읽혔으면 일정이 사라진 게 아니라 읽기가 끊긴 것으로 보고 지우지 않는다
+            if (shift == null && !withYesterday.containsKey(date.minusDays(1)) &&
+                !withYesterday.containsKey(date.plusDays(1))
+            ) continue
             AlarmScheduler.cancel(context, date, alarm.type)
             SyncLog.add(context, date, "${shift?.title ?: "일정 없음"} → 알람 제거")
         }

@@ -162,6 +162,13 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         renderDailyMenu()
+        // 동기화가 끝나길 기다리지 않고 지금 저장된 상태로 먼저 그린다.
+        // 껐다 켜면 동기화가 도는 동안 옛 상태가 남아 있어, 기상 알람이 사라진 것처럼 보였다.
+        val app = applicationContext
+        Thread {
+            val snapshot = loadSnapshot(app)
+            runOnUiThread { render(snapshot) }
+        }.start()
         syncAndRefresh()
         handler.removeCallbacks(ticker)
         handler.post(ticker)

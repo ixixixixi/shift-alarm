@@ -275,7 +275,9 @@ object WakeAlarm {
             val date = runCatching { LocalDate.parse(key) }.getOrNull()
             if (date == null || date.isBefore(today)) { store(c).edit().remove(key).apply(); continue }
             if (date.isAfter(lastDay)) continue
-            if (date !in wanted || !isActive(c, date)) cancel(c, date)
+            if (!isActive(c, date)) cancel(c, date)
+            // 전날·당일 일정이 둘 다 안 읽힌 날은 판단할 수 없으니 지우지 않는다 (읽기가 끊긴 것일 수 있다)
+            else if (date !in wanted && (shifts.containsKey(date) || shifts.containsKey(date.minusDays(1)))) cancel(c, date)
         }
         for (prefs in listOf(skips(c), forcedOn(c), customTimes(c))) {
             for (key in prefs.all.keys.toList()) {
