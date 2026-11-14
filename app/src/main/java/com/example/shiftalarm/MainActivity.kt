@@ -53,6 +53,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var alarmList: RecyclerView
     private lateinit var weekPager: RecyclerView
     private lateinit var weekRangeText: TextView
+    // 모든 새로고침·동기화는 이 한 줄로 세워 순서대로 실행한다.
+    // 여러 스레드가 경합하면 느리게 끝난 옛 화면이 최신 화면을 덮어, 기상 알람이 사라져 보였다.
+    private val refreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private val weekAdapter = WeekPagerAdapter(
         onChipClick = { row -> toggleSkip(row) },
         onDateClick = { date, daily -> openDailyEditor(date, daily) },
@@ -165,10 +169,10 @@ class MainActivity : AppCompatActivity() {
         // 동기화가 끝나길 기다리지 않고 지금 저장된 상태로 먼저 그린다.
         // 껐다 켜면 동기화가 도는 동안 옛 상태가 남아 있어, 기상 알람이 사라진 것처럼 보였다.
         val app = applicationContext
-        Thread {
+        refreshExecutor.execute {
             val snapshot = loadSnapshot(app)
             runOnUiThread { render(snapshot) }
-        }.start()
+        }
         syncAndRefresh()
         handler.removeCallbacks(ticker)
         handler.post(ticker)
@@ -235,7 +239,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleWakeSkip(row: AlarmRow) {
         val w = row.wake ?: return
         val app = applicationContext
-        Thread {
+        refreshExecutor.execute {
             WakeAlarm.setActive(app, row.date, w.skipped)
             ShiftSync.sync(app)
             val snapshot = loadSnapshot(app)
@@ -247,7 +251,7 @@ class MainActivity : AppCompatActivity() {
                 ).show()
                 render(snapshot)
             }
-        }.start()
+        }
     }
 
     /** 목록 가운데 기상 알람을 끌지 / 다시 켤지. 켤 때는 그날 시간도 그 자리에서 고를 수 있다 */
@@ -277,7 +281,7 @@ class MainActivity : AppCompatActivity() {
             val app = applicationContext
             val date = row.date
             val wasSkipped = w.skipped
-            Thread {
+            refreshExecutor.execute {
                 WakeAlarm.setCustomTime(app, date, picked)
                 if (wasSkipped) WakeAlarm.setActive(app, date, true)
                 ShiftSync.sync(app)
@@ -291,7 +295,7 @@ class MainActivity : AppCompatActivity() {
                     ).show()
                     render(snapshot)
                 }
-            }.start()
+            }
         }
         picker.show(supportFragmentManager, "wake_time_${row.date}")
     }
@@ -300,7 +304,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleSkip(row: AlarmRow) {
         val app = applicationContext
         val undo = row.skipped
-        Thread {
+        refreshExecutor.execute {
             if (undo) AlarmSkip.unskip(app, row.date) else AlarmSkip.skip(app, row.date)
             val snapshot = loadSnapshot(app)
             runOnUiThread {
@@ -311,13 +315,13 @@ class MainActivity : AppCompatActivity() {
                 ).show()
                 render(snapshot)
             }
-        }.start()
+        }
     }
 
     /** 백그라운드에서 동기화한 뒤 결과를 그린다. */
     private fun syncAndRefresh() {
         val app = applicationContext
-        Thread {
+        refreshExecutor.execute {
             try {
                 ShiftSync.sync(app)
                 val snapshot = loadSnapshot(app)
@@ -329,7 +333,7 @@ class MainActivity : AppCompatActivity() {
                     emptyText.text = "동기화 중 오류가 났어요:\n$detail"
                 }
             }
-        }.start()
+        }
     }
 
     private fun loadSnapshot(app: Context): Snapshot {
@@ -340,7 +344,11 @@ class MainActivity : AppCompatActivity() {
         val firstWeekStart = weekStart.minusWeeks(1)
         val readFrom = minOf(today.minusDays(1), firstWeekStart.minusDays(1))
         val readTo = maxOf(today.plusDays(ShiftSync.DAYS_AHEAD), weekStart.plusWeeks(5))
-        val allShifts = ShiftCalendar.readShifts(app, readFrom, readTo)
+        val wide = ShiftCalendar.readShifts(app, readFrom, readTo)
+        // 넓게 읽으면 반복 일정 전개가 가끔 비는 날이 있다. 기상 알람 판정에 전날 근무가 꼭 필요해서
+        // 가까운 날짜(어제~2주 뒤)는 좁게 다시 읽어 덮는다.
+        val near = ShiftCalendar.readShifts(app, today.minusDays(1), today.plusDays(14))
+        val allShifts = wide + near
         val wanted = allShifts.filterKeys { !it.isBefore(today) }
         val stored = AlarmStore.all(app)
         val skipped = SkipStore.all(app)
