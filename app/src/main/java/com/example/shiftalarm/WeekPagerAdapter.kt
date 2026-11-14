@@ -31,10 +31,43 @@ class WeekPagerAdapter(
 
     fun submit(p: List<Page>) {
         pages = p
+        contentVersion++
         notifyDataSetChanged()
     }
 
     fun pageStart(position: Int): LocalDate? = pages.getOrNull(position)?.start
+
+    // ---------- 가장 키 큰 주의 높이 (WeekPagerView가 달력 줄 높이를 정할 때 쓴다) ----------
+
+    private var contentVersion = 0
+    private var measuredVersion = -1
+    private var measuredWidth = -1
+    private var tallest = 0
+    /** 화면에 붙이지 않고 높이만 재 보는 연습용 페이지 */
+    private var scratch: Holder? = null
+
+    /**
+     * 모든 주(페이지)를 주어진 너비로 재 보고, 그중 가장 큰 높이를 돌려준다.
+     * 기상·일상 줄이 있는 주는 한두 줄 더 높다. 달력 줄을 이 높이로 잡아야 어느 주로 넘겨도 아래 줄이 잘리지 않는다.
+     * 내용과 너비가 그대로면 다시 재지 않는다.
+     */
+    fun tallestPageHeight(parent: ViewGroup, width: Int): Int {
+        if (pages.isEmpty() || width <= 0) return 0
+        if (measuredVersion == contentVersion && measuredWidth == width) return tallest
+        val holder = scratch ?: onCreateViewHolder(parent, 0).also { scratch = it }
+        val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+        val anyHeight = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        var max = 0
+        for (page in pages) {
+            holder.bind(page)
+            holder.itemView.measure(widthSpec, anyHeight)
+            max = maxOf(max, holder.itemView.measuredHeight)
+        }
+        tallest = max
+        measuredVersion = contentVersion
+        measuredWidth = width
+        return max
+    }
 
     override fun getItemCount() = pages.size
 

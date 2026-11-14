@@ -240,7 +240,9 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <androidx.recyclerview.widget.RecyclerView
+                <!-- 높이를 가장 키 큰 주에 맞추는 가로 목록. 보통 RecyclerView로 바꾸면
+                     기상·일상 줄이 없는 주에서 있는 주로 넘겼을 때 그 줄이 잘린다 -->
+                <com.example.shiftalarm.WeekPagerView
                     android:id="@+id/weekPager"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

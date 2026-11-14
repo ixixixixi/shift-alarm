@@ -53,8 +53,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var alarmList: RecyclerView
     private lateinit var weekPager: RecyclerView
     private lateinit var weekRangeText: TextView
-    // 모든 새로고침·동기화는 이 한 줄로 세워 순서대로 실행한다.
-    // 여러 스레드가 경합하면 느리게 끝난 옛 화면이 최신 화면을 덮어, 기상 알람이 사라져 보였다.
+    // 모든 새로고침·동기화는 이 한 줄로 세워 순서대로 실행한다 (늦게 끝난 옛 결과가 최신 화면을 덮지 않게).
+    // 참고: 달력에서 다른 주의 기상 줄이 안 보이던 문제는 이것과 무관했고, 달력 줄 높이 때문이었다 (WeekPagerView 참고).
     private val refreshExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private val weekAdapter = WeekPagerAdapter(
@@ -166,8 +166,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         renderDailyMenu()
-        // 동기화가 끝나길 기다리지 않고 지금 저장된 상태로 먼저 그린다.
-        // 껐다 켜면 동기화가 도는 동안 옛 상태가 남아 있어, 기상 알람이 사라진 것처럼 보였다.
+        // 동기화가 끝나길 기다리지 않고 지금 저장된 상태로 먼저 그린다 (동기화가 도는 동안 옛 화면이 남아 있지 않게).
         val app = applicationContext
         refreshExecutor.execute {
             val snapshot = loadSnapshot(app)
@@ -465,14 +464,9 @@ class MainActivity : AppCompatActivity() {
         // 건너뛴 알람이면 히어로 카드 전체를 연한 하늘색으로 (글자는 진하게 바꿔 읽히게)
         applyHeroSkipped(n?.skipped == true)
 
-        // 교대 달력: 처음엔 이번 주(페이지 1), 그 뒤로는 보던 주를 유지한다
-        val curPage = (weekPager.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
-            ?.findFirstVisibleItemPosition() ?: -1
+        // 교대 달력: 처음엔 이번 주(페이지 1), 그 뒤로는 보던 주를 유지한다.
+        // 달력 줄 높이는 WeekPagerView가 가장 키 큰 주에 맞춰 잡는다 (다른 주의 기상·일상 줄이 잘리지 않게).
         weekAdapter.submit(s.weeks)
-        // 페이저 뷰를 통째로 다시 붙여, 이전 화면의 칸이 그대로 남는 일이 없게 한다 (보던 페이지는 유지)
-        weekPager.adapter = null
-        weekPager.adapter = weekAdapter
-        if (weekInitDone && curPage > 0) weekPager.scrollToPosition(curPage)
         if (!weekInitDone) {
             weekInitDone = true
             weekPager.scrollToPosition(1)

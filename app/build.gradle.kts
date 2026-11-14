@@ -40,9 +40,19 @@ android {
         jvmTarget = "17"
     }
 
-    // 단위 테스트에서 안드로이드 함수를 부르면 오류 대신 기본값을 돌려준다
     testOptions {
+        // 단위 테스트에서 안드로이드 함수를 부르면 오류 대신 기본값을 돌려준다
         unitTests.isReturnDefaultValues = true
+        // 화면 배치 검사(Robolectric)가 실제 레이아웃·글꼴·테마를 읽을 수 있게 한다
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "1536m"
+            // 어떤 검사가 돌았는지, 실패하면 무엇이 왜 틀렸는지 빌드 로그에 바로 보이게 한다
+            it.testLogging {
+                events("passed", "skipped", "failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
+        }
     }
 }
 
@@ -55,4 +65,6 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     testImplementation("junit:junit:4.13.2")
+    // 화면 배치 검사: 기기 없이 실제 레이아웃을 재고 배치해 본다 (WeekPagerLayoutTest)
+    testImplementation("org.robolectric:robolectric:4.13")
 }
