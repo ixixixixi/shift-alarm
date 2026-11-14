@@ -389,7 +389,10 @@ class MainActivity : AppCompatActivity() {
                 )
             }
 
-        val rows = wanted.toSortedMap().map { (date, shift) -> buildRow(date, shift) }
+        // 날짜별 줄은 한 번만 만들어 목록과 주간 칸이 같은 객체를 쓴다.
+        // 예전에는 목록용·주간용으로 두 번 계산해서, 두 화면의 기상 표시가 서로 어긋나는 일이 있었다.
+        val rowByDate = allShifts.toSortedMap().mapValues { (date, shift) -> buildRow(date, shift) }
+        val rows = wanted.keys.sorted().mapNotNull { rowByDate[it] }
         // 날짜 지정 일상 알람 (주간 줄 표시와 날짜 탭 편집용)
         val dailyByDate = DailyAlarms.all(app).filter { it.date != null }.associateBy { it.date!! }
         // 달력 페이지: 지난 주(0) · 이번 주(1) · 다음 주(2)부터 4주 뒤(5)까지
@@ -397,10 +400,7 @@ class MainActivity : AppCompatActivity() {
             val start = firstWeekStart.plusWeeks(w)
             WeekPagerAdapter.Page(
                 start,
-                (0L..6L).map { off ->
-                    val d = start.plusDays(off)
-                    allShifts[d]?.let { buildRow(d, it) }
-                },
+                (0L..6L).map { off -> rowByDate[start.plusDays(off)] },
                 dailyByDate,
             )
         }
@@ -466,7 +466,13 @@ class MainActivity : AppCompatActivity() {
         applyHeroSkipped(n?.skipped == true)
 
         // 교대 달력: 처음엔 이번 주(페이지 1), 그 뒤로는 보던 주를 유지한다
+        val curPage = (weekPager.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
+            ?.findFirstVisibleItemPosition() ?: -1
         weekAdapter.submit(s.weeks)
+        // 페이저 뷰를 통째로 다시 붙여, 이전 화면의 칸이 그대로 남는 일이 없게 한다 (보던 페이지는 유지)
+        weekPager.adapter = null
+        weekPager.adapter = weekAdapter
+        if (weekInitDone && curPage > 0) weekPager.scrollToPosition(curPage)
         if (!weekInitDone) {
             weekInitDone = true
             weekPager.scrollToPosition(1)
